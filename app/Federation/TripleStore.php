@@ -23,6 +23,7 @@ use App\Models\Repository;
 use App\Models\Rule;
 use Carbon\CarbonImmutable;
 use EasyRdf\Graph;
+use EasyRdf\Isomorphic;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -70,9 +71,8 @@ class TripleStore
                     if (! $view->readable($entity)) {
                         continue;
                     }
-                    $this->put($entity->iri, (new JsonLd($view))->{$method}($entity));
+                    $put += (int) $this->put($entity->iri, (new JsonLd($view))->{$method}($entity));
                     $public[$entity->iri] = true;
-                    $put++;
                 }
             }
         }
@@ -95,13 +95,29 @@ class TripleStore
         return ['put' => $put, 'dropped' => $dropped];
     }
 
-    /** Replace an entity's graph with its RiC-O. */
-    public function put(string $iri, array $document): void
+    /**
+     * Replace an entity's graph with its RiC-O, unless the store holds exactly that already; whether it was replaced. A
+     * TDB2 store never takes back the space of a graph replaced, so putting every graph again each night grew the live
+     * dataset to 63 GB for 124 096 triples by 30 November 2026. The comparison reads the store, so a graph altered or
+     * lost there is still put right.
+     */
+    public function put(string $iri, array $document): bool
     {
         $graph = new Graph($iri);
         $graph->parse(json_encode($document, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 'jsonld', $iri);
-        $response = $this->http()->withBody($graph->serialise('ntriples'), 'application/n-triples')->put(self::dataset().'/data?graph='.rawurlencode($iri));
+        $url = self::dataset().'/data?graph='.rawurlencode($iri);
+        $held = $this->http()->accept('application/n-triples')->get($url);
+        if ($held->successful() && trim($held->body()) !== '') {
+            $stored = new Graph($iri);
+            $stored->parse($held->body(), 'ntriples', $iri);
+            if (Isomorphic::isomorphic($graph, $stored)) {
+                return false;
+            }
+        }
+        $response = $this->http()->withBody($graph->serialise('ntriples'), 'application/n-triples')->put($url);
         $response->successful() || throw new RuntimeException(__('The triple store answered HTTP :status.', ['status' => $response->status()]));
+
+        return true;
     }
 
     public function drop(string $iri): void
