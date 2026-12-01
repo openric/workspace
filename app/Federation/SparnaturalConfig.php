@@ -38,7 +38,7 @@ class SparnaturalConfig
 
     /** The kinds a visitor knows come first, named in plain words; any other follows by its RiC-O name. */
     private const KIND_LABELS = ['Person' => 'person', 'CorporateBody' => 'organisation', 'Family' => 'family', 'Place' => 'place', 'RecordSet' => 'collection, series or file',
-        'Record' => 'record', 'RecordPart' => 'part of a record', 'Activity' => 'activity', 'Position' => 'position'];
+        'Record' => 'record', 'RecordPart' => 'part of a record', 'Activity' => 'activity', 'Position' => 'position', 'Rule' => 'rule'];
 
     /** Questions to start from, each offered where the graph answers it: what is asked, and the link it follows. */
     private const EXAMPLES = [
@@ -58,10 +58,10 @@ class SparnaturalConfig
             fn () => $this->build()->serialise('turtle'));
     }
 
-    /** @return array<string, string> the plain name of each kind, by its RiC-O class */
+    /** @return array<string, string> the plain name of each kind in the interface's language, by its RiC-O class; Text is what Sparnatural calls a value */
     public static function kinds(): array
     {
-        return self::KIND_LABELS;
+        return array_map(fn (string $label) => __($label), self::KIND_LABELS + ['Text' => 'text']);
     }
 
     /** @return list<array{question: string, query: string}> the questions the published graph can answer */
