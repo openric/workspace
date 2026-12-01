@@ -14,6 +14,7 @@
     @php([$title, $titleLanguage] = $view->valueWithLanguage($unit, 'title') ?? ['', 'en'])
     <h1 class="title" lang="{{ $titleLanguage }}">{{ $title }}</h1>
     <div class="actions no-print">
+    <a href="{{ route('discover.graph', ['records', $unit->id]) }}" class="button-secondary">{{ __('See it in the relationship graph') }}</a>
     @if($display->allows($profile, 'clipboard'))@include('clipboard._button', ['type' => 'records', 'id' => $unit->id])@endif
     @if($display->allows($profile, 'favourites'))@include('favourites._button', ['entity' => $unit])@endif
     @if($display->allows($profile, 'order') && \App\Support\Modules::on('shop'))@include('shop._add', ['unit' => $unit])@endif
@@ -74,8 +75,7 @@
                 <div><dt>{{ __('Level') }}</dt><dd>{{ $unit->level->label(\App\Support\Vocab::languages()) }} @include('description._ric', ['term' => \App\Relations\EntityKinds::ricClass($unit)])</dd></div>
                 @foreach($unit->dates as $date)<div><dt>{{ $date->property->label(\App\Support\Vocab::languages()) }}</dt><dd>{{ $date->display() }} @include('description._ric', ['term' => $date->property])</dd></div>@endforeach
             </dl>
-            @if($childTotal > 0)<p style="margin-bottom: .25rem"><a href="{{ route('discover.explorer', $unit->id) }}"><strong>{{ __('Explore the people, places and events in it') }}</strong></a></p>@endif
-            <p style="margin-bottom: 0"><a href="{{ route('discover.graph', ['records', $unit->id]) }}">{{ __('See it in the relationship graph') }}</a></p>
+            @if($childTotal > 0)<p style="margin-bottom: 0"><a href="{{ route('discover.explorer', $unit->id) }}"><strong>{{ __('Explore the people, places and events in it') }}</strong></a></p>@endif
         </section>
         <section class="panel">
             <h2>{{ __('Size and reference') }}</h2>

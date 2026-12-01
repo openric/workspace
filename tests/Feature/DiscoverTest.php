@@ -241,6 +241,8 @@ class DiscoverTest extends TestCase
 
     public function test_step_10_the_graph_reaches_the_clerk_and_the_marriage_and_every_node_opens_its_page(): void
     {
+        $this->get(route('discover.record', $this->item->id))->assertOk()
+            ->assertSeeInOrder(['<h1 class="title"', 'href="'.route('discover.graph', ['records', $this->item->id]).'" class="button-secondary"', '<div class="record-boxes">'], false);
         $response = $this->get("/discover/graph/records/{$this->item->id}?depth=2")->assertOk();
         $html = $response->getContent();
         foreach (['Botha, Jan (parish clerk)', 'Marriage of Johanna Engelbrecht and Pieter de Wet', 'Riverside Parish Council records', 'Riverside'] as $name) {

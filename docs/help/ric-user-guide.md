@@ -36,7 +36,7 @@ Relations are what make it RiC. See [Relations between entities](/help/article/r
 
 ## Seeing the network
 
-Every published entity in the public catalogue has a **graph** view (`/discover/graph/{kind}/{id}`): the entity in the middle, the entities it is related to around it, each relation labelled, one step out or two. Click any entity to move to it.
+Every published entity in the public catalogue has a **graph** view (`/discover/graph/{kind}/{id}`): the entity in the middle, the entities it is related to around it, each relation labelled, one step out or two. Click any entity to move to it. On a description's page, open it with the button **See it in the relationship graph** under the title.
 
 For questions across the whole catalogue, such as every record created by someone who worked for a given body, the [graph explorer](/help/article/graph-explorer-user-guide) builds them without writing SPARQL, where an institution has the graph switched on.
 
