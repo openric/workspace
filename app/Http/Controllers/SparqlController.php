@@ -33,9 +33,6 @@ class SparqlController extends Controller
      */
     private const NAMES_GRAPHS = '/(?<![?$:\w-])(FROM|GRAPH)(?![\w:-])/i';
 
-    /** Apache Jena's name for the union of a dataset's named graphs. */
-    private const UNION_GRAPH = 'urn:x-arq:UnionGraph';
-
     public function query(Request $request): Response
     {
         if (! TripleStore::configured()) {
@@ -53,7 +50,7 @@ class SparqlController extends Controller
                     // Each entity is a named graph of its own (TripleStore), so a query that names no graph is asked of all of
                     // them together, Jena's union graph; the dataset's own default graph is empty. A query with FROM or GRAPH
                     // keeps the graphs it names.
-                    ...(self::namesGraphs($query) ? [] : ['default-graph-uri' => self::UNION_GRAPH])]);
+                    ...(self::namesGraphs($query) ? [] : ['default-graph-uri' => TripleStore::UNION_GRAPH])]);
         } catch (Throwable) {
             return response(__('The SPARQL endpoint did not answer in time.'), 504, ['Content-Type' => 'text/plain; charset=utf-8']);
         }
@@ -77,6 +74,7 @@ class SparqlController extends Controller
 
     public function explore(Request $request): View
     {
-        return view('discover.explore', ['institution' => $request->attributes->get('institution'), 'configured' => TripleStore::configured()]);
+        return view('discover.explore', ['institution' => $request->attributes->get('institution'), 'configured' => TripleStore::configured(),
+            'kinds' => SparnaturalConfig::kinds(), 'examples' => TripleStore::configured() ? app(SparnaturalConfig::class)->examples() : []]);
     }
 }

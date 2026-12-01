@@ -45,6 +45,9 @@ class SparqlAndResourceSyncTest extends TestCase
     /** The graphs the triple store says it holds. */
     private array $held = [];
 
+    /** @var list<array{string, string, string}> the links the triple store says it holds: class, property and class in RiC-O */
+    private array $linked = [];
+
     /** @var array<string, string> what the triple store holds: graph to N-Triples */
     private array $stored = [];
 
@@ -61,6 +64,10 @@ class SparqlAndResourceSyncTest extends TestCase
         Http::fake(function (ClientRequest $request) {
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
             if (str_ends_with((string) parse_url($request->url(), PHP_URL_PATH), '/query')) {
+                if (str_contains((string) ($request->data()['query'] ?? ''), '?s ?p ?o . ?s a ?a')) {
+                    return Http::response(['results' => ['bindings' => array_map(fn ($l) => array_map(fn ($v) => ['type' => 'uri', 'value' => 'https://www.ica.org/standards/RiC/ontology#'.$v],
+                        array_combine(['a', 'p', 'b'], $l)), $this->linked)]], 200, ['Content-Type' => 'application/sparql-results+json']);
+                }
                 $this->sent[] = ['QUERY', (string) ($request->data()['query'] ?? ''), $request->data()['default-graph-uri'] ?? null];
 
                 return Http::response(['head' => ['vars' => ['g']], 'results' => ['bindings' => array_map(fn ($g) => ['g' => ['type' => 'uri', 'value' => $g]], $this->held)]], 200,
@@ -196,6 +203,21 @@ class SparqlAndResourceSyncTest extends TestCase
         $this->assertTrue($body->contains(fn ($p) => $p->getResource('sh:path')?->getUri() === 'https://www.ica.org/standards/RiC/ontology#hasOrHadMember'
             && str_ends_with((string) $p->getResource('sh:node')?->getUri(), '#Person')), 'a corporate body has or had members');
         $this->assertSame($turtle, app(SparnaturalConfig::class)->turtle(), 'cached');
+    }
+
+    public function test_the_explorer_offers_only_what_the_published_graph_holds(): void
+    {
+        $this->linked = [['CorporateBody', 'hasOrHadMember', 'Person'], ['Record', 'hasOrHadSubject', 'Person']];
+        $graph = app(SparnaturalConfig::class)->build();
+        $entities = collect($graph->allOfType('http://www.w3.org/ns/shacl#NodeShape'))->mapWithKeys(fn ($s) => [str_replace('https://www.ica.org/standards/RiC/ontology#', '', $s->getResource('sh:targetClass')->getUri()) => $s]);
+        $this->assertSame(['CorporateBody', 'Person', 'Record'], $entities->keys()->sort()->values()->all());
+        $this->assertSame('organisation', (string) $entities['CorporateBody']->getLiteral('rdfs:label'));
+        $this->assertLessThan((int) (string) $entities['Record']->getLiteral('sh:order'), (int) (string) $entities['Person']->getLiteral('sh:order'), 'people before records');
+        $links = collect($entities['CorporateBody']->allResources('sh:property'))->filter(fn ($p) => $p->getResource('sh:node') !== null);
+        $this->assertSame(['https://www.ica.org/standards/RiC/ontology#hasOrHadMember'], $links->map(fn ($p) => $p->getResource('sh:path')->getUri())->values()->all());
+        // A question to start from is offered where the graph answers it, and the page says when nothing does.
+        $this->get('/discover/explore')->assertOk()->assertSee('Which people are the records about?')->assertDontSee('Which people were related by family?')
+            ->assertSee('Nothing published answers this question.')->assertSee('id="explore-run"', false);
     }
 
     public function test_resourcesync_lists_what_is_published_changed_and_withdrawn(): void

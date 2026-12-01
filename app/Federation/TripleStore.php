@@ -35,6 +35,9 @@ class TripleStore
     private const KINDS = ['record_resources' => [RecordResource::class, 'record'], 'agents' => [Agent::class, 'agent'], 'activities' => [Activity::class, 'activity'],
         'places' => [Place::class, 'place'], 'rules' => [Rule::class, 'rule'], 'repositories' => [Repository::class, 'repository']];
 
+    /** Apache Jena's name for the union of a dataset's named graphs. */
+    public const UNION_GRAPH = 'urn:x-arq:UnionGraph';
+
     public static function configured(): bool
     {
         return (string) config('workspace.sparql.url') !== '';
@@ -135,6 +138,31 @@ class TripleStore
         $response->successful() || throw new RuntimeException(__('The triple store answered HTTP :status.', ['status' => $response->status()]));
 
         return array_values(array_filter(array_map(fn ($b) => $b['g']['value'] ?? null, (array) $response->json('results.bindings', []))));
+    }
+
+    /**
+     * The links the published graph holds, as "class property class" mapped to true; empty when the store holds none or
+     * cannot be asked. ponytail: reads every link once an hour (two seconds for 124 096 triples); keep it as a table
+     * written by the sync when a store is too large for that.
+     *
+     * @return array<string, true>
+     */
+    public function links(): array
+    {
+        $query = 'SELECT DISTINCT ?a ?p ?b WHERE { ?s ?p ?o . ?s a ?a . ?o a ?b }';
+
+        return rescue(function () use ($query) {
+            $response = $this->http()->timeout(15)->asForm()->accept('application/sparql-results+json')
+                ->post(self::dataset().'/query', ['query' => $query, 'default-graph-uri' => self::UNION_GRAPH]);
+            $links = [];
+            foreach ($response->successful() ? (array) $response->json('results.bindings', []) : [] as $b) {
+                if (isset($b['a'], $b['p'], $b['b'])) {
+                    $links[$b['a']['value'].' '.$b['p']['value'].' '.$b['b']['value']] = true;
+                }
+            }
+
+            return $links;
+        }, [], false);
     }
 
     private function http(): PendingRequest

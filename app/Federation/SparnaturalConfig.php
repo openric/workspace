@@ -4,7 +4,8 @@
 // (roadmap phase 16e, ADR 0023), in the Sparnatural SHACL configuration profile: each RiC-O class a shape targets is an
 // entity to explore; each property a shape constrains to another such class is a link between entities; each literal it
 // constrains is a property searched as text, or as a date where its datatype is one; the name or title of an entity is
-// its label. The links between entities are also those the Workspace's relation types say, each by its RiC-O property
+// its label. Only the links the published graph holds are offered, and the entities they join, so a question can have an
+// answer; a store that is empty or cannot be asked offers all. The links between entities are also those the Workspace's relation types say, each by its RiC-O property
 // between the RiC-O classes of its kinds, named as the relation type is. Made once and cached; nothing in it is written
 // by hand, so it follows the pinned shapes and the relation types.
 // Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems
@@ -35,13 +36,54 @@ class SparnaturalConfig
         // reader could not ask who was a member of a society. Accessions, agreements and containers are not in the store.
         'person' => ['Person'], 'group' => ['CorporateBody', 'Family'], 'position' => ['Position']];
 
+    /** The kinds a visitor knows come first, named in plain words; any other follows by its RiC-O name. */
+    private const KIND_LABELS = ['Person' => 'person', 'CorporateBody' => 'organisation', 'Family' => 'family', 'Place' => 'place', 'RecordSet' => 'collection, series or file',
+        'Record' => 'record', 'RecordPart' => 'part of a record', 'Activity' => 'activity', 'Position' => 'position'];
+
+    /** Questions to start from, each offered where the graph answers it: what is asked, and the link it follows. */
+    private const EXAMPLES = [
+        ['Which people are the records about?', 'Record', 'hasOrHadSubject', 'Person'],
+        ['Which places are the records linked to?', 'Record', 'isAssociatedWithPlace', 'Place'],
+        ['Which organisations came under another?', 'CorporateBody', 'isOrWasSubordinateTo', 'CorporateBody'],
+        ['Who created the collections, series and files?', 'RecordSet', 'hasCreator', 'Person'],
+        ['Which people were related by family?', 'Person', 'hasFamilyAssociationWith', 'Person'],
+    ];
+
     private const DATES = ['http://www.w3.org/2001/XMLSchema#date', 'http://www.w3.org/2001/XMLSchema#dateTime', 'http://www.w3.org/2001/XMLSchema#gYear'];
 
     public function turtle(): string
     {
-        // Made again when the shapes change or a release does, since a release can change how it is made.
-        return Cache::remember('sparnatural:config:'.md5(filemtime(resource_path(self::SHAPES)).'|'.trim((string) @file_get_contents(base_path('VERSION')))), 86400,
+        // Made again when the shapes change or a release does, since a release can change how it is made, and each hour for what the graph holds.
+        return Cache::remember('sparnatural:config:'.md5(filemtime(resource_path(self::SHAPES)).'|'.trim((string) @file_get_contents(base_path('VERSION')))), 3600,
             fn () => $this->build()->serialise('turtle'));
+    }
+
+    /** @return array<string, string> the plain name of each kind, by its RiC-O class */
+    public static function kinds(): array
+    {
+        return self::KIND_LABELS;
+    }
+
+    /** @return list<array{question: string, query: string}> the questions the published graph can answer */
+    public function examples(): array
+    {
+        $held = $this->held();
+        $examples = [];
+        foreach (self::EXAMPLES as [$question, $from, $property, $to]) {
+            if (! isset($held[self::NS['rico'].$from.' '.self::NS['rico'].$property.' '.self::NS['rico'].$to])) {
+                continue;
+            }
+            [$a, $b] = [$from, $from === $to ? $to.'_2' : $to];
+            $examples[] = ['question' => $question, 'query' => 'PREFIX rico: <'.self::NS['rico'].'> SELECT DISTINCT ?'.$a.' ?'.$b.' WHERE { ?'.$a.' a rico:'.$from.' ; rico:'.$property.' ?'.$b.' . ?'.$b.' a rico:'.$to.' } LIMIT 100'];
+        }
+
+        return $examples;
+    }
+
+    /** @return array<string, true> */
+    private function held(): array
+    {
+        return TripleStore::configured() ? Cache::remember('sparnatural:links', 3600, fn () => app(TripleStore::class)->links()) : [];
     }
 
     public function build(): Graph
@@ -81,13 +123,25 @@ class SparnaturalConfig
                 }
             }
         }
-        ksort($classes);
+        // What the published graph holds; nothing is left out when it says nothing.
+        $held = $this->held();
+        $offered = fn (string $from, string $path, string $to) => $held === [] || isset($held["$from $path $to"]);
+        if ($held !== []) {
+            $joined = [];
+            foreach (array_keys($held) as $link) {
+                [$from, , $to] = explode(' ', $link);
+                $joined[$from] = $joined[$to] = true;
+            }
+            $classes = array_intersect_key($classes, $joined);
+        }
+        $rank = array_flip(array_keys(self::KIND_LABELS));
+        uksort($classes, fn ($x, $y) => [$rank[self::local($x)] ?? 99, $x] <=> [$rank[self::local($y)] ?? 99, $y]);
         $out = new Graph;
         $order = 0;
         foreach ($classes as $class => $properties) {
             $entity = $out->resource('https://workspace.openric.org/sparnatural#'.self::local($class), 'sh:NodeShape');
             $entity->add('sh:targetClass', $out->resource($class));
-            $entity->addLiteral('rdfs:label', self::words(self::local($class)), 'en');
+            $entity->addLiteral('rdfs:label', self::KIND_LABELS[self::local($class)] ?? self::words(self::local($class)), 'en');
             $entity->addLiteral('sh:order', ++$order);
             $seen = [];
             foreach ($properties as $property) {
@@ -100,6 +154,9 @@ class SparnaturalConfig
                 $datatype = $property->getResource('sh:datatype')?->getUri();
                 $isLabel = in_array($path->getUri(), self::LABELS, true);
                 if (($target === null || ! isset($classes[$target])) && $datatype === null && ! $isLabel) {
+                    continue;
+                }
+                if ($target !== null && isset($classes[$target]) && ! $offered($class, $path->getUri(), $target)) {
                     continue;
                 }
                 $seen[$path->getUri()] = true;
@@ -126,7 +183,7 @@ class SparnaturalConfig
                 $entity->add('sh:property', $label);
             }
             foreach ($links[$class] ?? [] as [$path, $target, $name]) {
-                if (isset($seen[$path.' '.$target])) {
+                if (isset($seen[$path.' '.$target]) || ! isset($classes[$target]) || ! $offered($class, $path, $target)) {
                     continue;
                 }
                 $seen[$path.' '.$target] = true;

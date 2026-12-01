@@ -14,13 +14,15 @@ It is at `/discover/explore`, where the institution has the graph switched on.
 
 ## Building a question
 
-1. Choose what you are looking for, such as **Record**.
-2. Choose how it is joined to something else, such as **has creator**, and what that is, such as **Person**.
+1. Choose what you are looking for, such as **record**.
+2. Choose what it is joined to, such as **person**, and how, such as **has creator**.
 3. Narrow that, such as by a name, or a date.
-4. Add more joins to go further, such as a person who **is or was member of** a **Corporate body**.
-5. Run it. The answer appears below as a table, each entity linking to its page.
+4. Add more joins to go further, such as a person who **is or was member of** an **organisation**.
+5. Press **Search**. The answer appears below as a table of names, each opening its page; where nothing answers, the page says so. Up to 100 answers are shown. The eye beside a choice shows or hides it in the answer.
 
-The kinds of entity and the joins between them come from the OpenRiC shapes and the Workspace's relation types, so the explorer offers only questions the catalogue can answer.
+**Start again** clears the question. Or press one of the questions above the builder, which is answered at once; only those the published graph can answer are shown.
+
+The kinds of entity and the joins between them come from the OpenRiC shapes and the Workspace's relation types, and only those the published graph holds are offered, brought up to date each hour. The kinds have plain names: an organisation is a `rico:CorporateBody`; a collection, series or file is a `rico:RecordSet`.
 
 ## SPARQL
 
