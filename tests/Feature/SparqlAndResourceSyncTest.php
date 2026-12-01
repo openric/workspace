@@ -45,6 +45,9 @@ class SparqlAndResourceSyncTest extends TestCase
     /** The graphs the triple store says it holds. */
     private array $held = [];
 
+    /** @var array<string, string> what the triple store holds: graph to N-Triples */
+    private array $stored = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -64,7 +67,13 @@ class SparqlAndResourceSyncTest extends TestCase
                     ['Content-Type' => 'application/sparql-results+json']);
             }
             $this->assertSame('Basic '.base64_encode('admin:secret'), $request->header('Authorization')[0] ?? null);
+            if ($request->method() === 'GET') {
+                return isset($this->stored[$query['graph']]) ? Http::response($this->stored[$query['graph']], 200) : Http::response('', 404);
+            }
             $this->sent[] = [$request->method(), $query['graph'] ?? '', $request->body()];
+            if ($request->method() === 'PUT') {
+                $this->stored[$query['graph']] = $request->body();
+            }
 
             return Http::response('', $request->method() === 'PUT' ? 201 : 204);
         });
@@ -96,10 +105,46 @@ class SparqlAndResourceSyncTest extends TestCase
         app(RecordService::class)->describe($letter, ['scope-and-content' => 'Names the witness at the marriage.'], 'en');
         app(SearchIndex::class)->flush();
         app(TripleStore::class)->sync($this->institution);
+        $this->assertSame([], collect($this->sent)->where(0, 'PUT')->all(), 'a draft value changes nothing public');
+        app(PublicationService::class)->apply($letter->fresh(), 'publish', null, false, $this->admin);
+        app(SearchIndex::class)->flush();
+        app(TripleStore::class)->sync($this->institution);
         $since = collect($this->sent)->where(0, 'PUT')->pluck(1);
         $this->assertContains($letter->iri, $since);
         $this->assertNotContains($draft->iri, $since);
         $this->artisan('workspace:sparql:sync')->expectsOutputToContain('Riverside Archives:')->assertSuccessful();
+    }
+
+    public function test_a_full_sync_puts_only_what_the_store_does_not_hold_already(): void
+    {
+        $holder = app(RepositoryService::class)->create($this->institution, 'Riverside Archives', 'en', 'RA');
+        $letter = app(RecordService::class)->create($this->institution, self::LEVEL.'item', 'Letter of 3 May 1902', 'en', null, $holder, 'L1');
+        foreach ([$holder, $letter] as $entity) {
+            app(PublicationService::class)->apply($entity, 'publish', null, false, $this->admin);
+        }
+        app(SearchIndex::class)->flush();
+        $sync = function (): array {
+            $this->sent = [];
+            $this->held = array_keys($this->stored);
+            $counts = app(TripleStore::class)->sync($this->institution, true);
+            $this->assertCount($counts['put'], collect($this->sent)->where(0, 'PUT'));
+
+            return collect($this->sent)->where(0, 'PUT')->pluck(1)->all();
+        };
+        $this->assertCount(2, $sync());
+        $this->assertSame([], $sync(), 'nothing changed: nothing put');
+
+        // Other blank node names and another order say the same.
+        $lines = array_reverse(explode("\n", trim(str_replace('_:', '_:x', $this->stored[$letter->iri]))));
+        $this->stored[$letter->iri] = implode("\n", $lines)."\n";
+        $this->assertSame([], $sync());
+
+        // A value altered in the store, or a graph lost there, is put right.
+        $this->stored[$letter->iri] = str_replace('3 May 1902', '4 May 1902', $this->stored[$letter->iri]);
+        $this->assertSame([$letter->iri], $sync());
+        $this->assertStringContainsString('3 May 1902', $this->stored[$letter->iri]);
+        unset($this->stored[$holder->iri]);
+        $this->assertSame([$holder->iri], $sync());
     }
 
     public function test_the_endpoint_forwards_a_query_and_refuses_an_update(): void
