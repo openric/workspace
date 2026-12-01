@@ -106,6 +106,8 @@
                         });
                     });
                     results.replaceChildren(table);
+                    // The builder fills the screen while its list is open: the answer is brought into view.
+                    status.scrollIntoView({block: 'center'});
                 }
 
                 function search() {
