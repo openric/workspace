@@ -220,7 +220,7 @@ class SparqlAndResourceSyncTest extends TestCase
             ->assertSee('Nothing published answers this question.')->assertSee('id="explore-run"', false);
         // The headings of the answer are in the reader's language.
         $this->get('/discover/explore')->assertSee('"RecordSet":"collection, series or file"', false);
-        $this->get('/discover/explore?lang=af')->assertOk()->assertSee('"Person":"persoon"', false)->assertSee('"RecordSet":"versameling, reeks of l', false)->assertDontSee('"CorporateBody":"organisation"', false);
+        $this->get('/discover/explore?lang=af')->assertOk()->assertSee('"Person":"persoon"', false)->assertSee('"Position":"posisie"', false)->assertSee('"RecordSet":"versameling, reeks of l', false)->assertDontSee('"CorporateBody":"organisation"', false);
     }
 
     public function test_resourcesync_lists_what_is_published_changed_and_withdrawn(): void
