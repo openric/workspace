@@ -61,11 +61,11 @@ grep -q '^WORKSPACE_MODULES=' "$LIVE/.env" || { echo "Add WORKSPACE_MODULES=all 
 # From v0.0.145 the interface translations must be as current as PSIS and Heratio: else bin/lang-refresh, commit, release that.
 bin/lang-refresh --check || { echo "A language is behind PSIS or Heratio: run bin/lang-refresh and commit first."; exit 1; }
 
-# Wait for the CI run on a commit (full SHA) or a tag (branch name) to finish; print its conclusion.
+# Wait for the CI run that the filters name (--commit SHA --branch main, or --branch TAG) to finish; print its conclusion.
 w() {
-  local flag=$1 ref=$2 id="" i
+  local id="" i
   for i in $(seq 1 90); do
-    id=$(gh run list -R openric/workspace --workflow ci.yml "$flag" "$ref" --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+    id=$(gh run list -R openric/workspace --workflow ci.yml "$@" --limit 1 --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
     [ -n "$id" ] && break
     sleep 10
   done
@@ -81,13 +81,15 @@ w() {
 # 4. Pushed, and checked by CI on main.
 for i in $(seq 1 40); do git -c credential.helper='!gh auth git-credential' push -q "$REPO" "$sha:refs/heads/main" && break; sleep 30; done
 echo "pushed $sha"
-r=$(w --commit "$sha"); echo "main: $r"; [ "$r" = success ] || exit 1
+# The branch as well as the commit: a branch's earlier run on the same commit is not main's (v0.0.176).
+r=$(w --commit "$sha" --branch main); echo "main: $r"; [ "$r" = success ] || exit 1
 # GitHub's list of successful runs, which the tag check reads, can lag behind the run itself.
 for i in $(seq 1 60); do
   n=$(gh api "repos/openric/workspace/actions/workflows/ci.yml/runs?head_sha=$sha" --jq '[.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success")] | length' 2>/dev/null || echo 0)
   [ "$n" -gt 0 ] && break
   sleep 20
 done
+[ "$n" -gt 0 ] || { echo "GitHub does not yet list a passing run on main for $sha: not tagging."; exit 1; }
 
 # 5. Tagged, signed, and the tag's own check.
 git tag -s "v$v" -m "v$v" "$sha"
