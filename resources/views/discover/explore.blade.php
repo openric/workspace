@@ -20,6 +20,16 @@
             #sparnatural .submitSection, #sparnatural .variablesSelection, #sparnatural .reset-wrapper { display: none; }
             /* An open list hangs below its field, over nothing else. */
             #sparnatural:has(.ClassTypeId.focus, .ObjectPropertyTypeId.focus) .builder-section { padding-bottom: 23rem; }
+            /* Sparnatural draws the path of a list at half strength, too faint to read (WCAG 1.4.3); a focused choice shows it. */
+            #sparnatural .htmlBreadCrumPathHome, #sparnatural .htmlBreadCrumPathParents { opacity: 1; color: #475569; }
+            /* A choice of the options menu not chosen is drawn white on pale blue (WCAG 1.4.3), and the eye and remove are under 24 pixels (2.5.8). */
+            #sparnatural .Optional:not(.Enabled) > span, #sparnatural .NotExists:not(.Enabled) > span { color: #0f172a; }
+            #sparnatural .selectViewVariableBtn, #sparnatural .unselect { min-width: 24px; min-height: 24px; justify-content: center; align-items: center; }
+            #sparnatural .unselect { z-index: 2; }
+            #sparnatural .selectorHasIcon .selectVarWrapper { margin-right: 16px; }
+            /* Sparnatural draws the field not yet chosen at 60 per cent, too faint to read (WCAG 1.4.3). */
+            #sparnatural .CriteriaGroup .currentWrapper span.current { opacity: 1; }
+            #sparnatural [role=button]:focus-visible { outline: 2px solid #1f5fa8; outline-offset: 2px; }
             #explore-results table { width: 100%; }
             @@media (max-width: 40rem) { #sparnatural .builder-section { padding-left: .75rem; padding-right: .75rem; } }
         </style>
@@ -50,6 +60,43 @@
                 // Sparnatural writes its query in the configuration's own names (a shape, a property shape); expandSparql gives
                 // the RiC-O classes and properties the graph is in (sh:targetClass, sh:path), else nothing would ever match.
                 element.addEventListener('queryUpdated', function (event) { element.dataset.query = element.expandSparql(event.detail.queryString); });
+
+                // Sparnatural's controls answer the mouse only, and it names the top of a list in French: each control is made a
+                // button that Enter or Space presses (WCAG 2.1.1), with a name where it has no text, focus moves on to the next
+                // choice, and the top of a list is named in the reader's language.
+                const controls = [['.htmlSelectUiUxLists li.enabled .item-sel', null], ['.selectAll', null], ['.ActionWhere a', null], ['.ActionAnd a', null],
+                    ['.selectViewVariableBtn', @json(__('Show or hide in the answer'))], ['.unselect', @json(__('Remove'))], ['.optionalArrow', @json(__('Options'))],
+                    ['.Optional', null], ['.NotExists', null]];
+                // The next choice to make, once Sparnatural has drawn it: it may take a moment, and it chooses by itself where only one
+                // choice is possible. With none after two seconds, or none to make, the focus goes on to Search.
+                function next(pressed, move, tries) {
+                    const found = move && [...element.querySelectorAll('.htmlSelectUiUx.open .item-sel[tabindex], .selectAll[tabindex], .builder-section input:not([type=hidden])')]
+                        .find(function (e) { return !pressed.closest('.htmlSelectUiUxLists, .WidgetWrapper')?.contains(e) && e.getClientRects().length; });
+                    if (found) { found.focus(); return; }
+                    if (move && tries < 20) { setTimeout(function () { next(pressed, move, tries + 1); }, 100); return; }
+                    const focused = document.activeElement;
+                    if (!focused || focused === document.body || !focused.getClientRects().length) { document.getElementById('explore-run').focus(); }
+                }
+                function keyboard() {
+                    element.querySelectorAll('.htmlBreadCrumPathHome').forEach(function (home) { if (home.textContent === 'Tout') { home.textContent = @json(__('All')); } });
+                    controls.forEach(function ([selector, name]) {
+                        element.querySelectorAll(selector + ':not([tabindex="0"])').forEach(function (control) {
+                            control.tabIndex = 0;
+                            control.setAttribute('role', 'button');
+                            const text = name || (selector === '.ActionWhere a' || selector === '.ActionAnd a' ? control.parentElement.textContent.trim() : '');
+                            if (text) { control.setAttribute('aria-label', text); }
+                            control.addEventListener('keydown', function (event) {
+                                if (event.key !== 'Enter' && event.key !== ' ') { return; }
+                                event.preventDefault();
+                                // The eye and the options listen on their drawing, not on the control round it.
+                                (control.querySelector(':scope > svg') || control).dispatchEvent(new MouseEvent('click', {bubbles: true}));
+                                setTimeout(function () { next(control, selector === '.htmlSelectUiUxLists li.enabled .item-sel' || selector === '.ActionWhere a' || selector === '.ActionAnd a', 0); }, 100);
+                            });
+                        });
+                    });
+                }
+                new MutationObserver(keyboard).observe(element, {childList: true, subtree: true});
+                keyboard();
 
                 function ask(query) {
                     return fetch(@json(route('sparql')), {method: 'POST', headers: {'Accept': 'application/sparql-results+json', 'Content-Type': 'application/x-www-form-urlencoded'},
@@ -111,7 +158,7 @@
                 }
 
                 function search() {
-                    if (element.dataset.query) { run(element.dataset.query); } else { status.textContent = @json(__('Choose what you look for and what it is linked to first.')); }
+                    if (element.dataset.query) { run(element.dataset.query); } else { latest++; results.replaceChildren(); status.textContent = @json(__('Choose what you look for and what it is linked to first.')); }
                 }
                 element.addEventListener('submit', search);
                 document.getElementById('explore-run').addEventListener('click', search);

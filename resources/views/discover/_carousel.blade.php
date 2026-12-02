@@ -17,9 +17,10 @@
     .carousel-arrow:hover { background: var(--surface-2); color: var(--accent); }
     .carousel-arrow.left { left: -22px; } .carousel-arrow.right { right: -22px; }
     .carousel-arrow svg, .carousel-pause svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-    .carousel-controls { display: flex; justify-content: center; align-items: center; gap: .5rem; margin-top: .25rem; }
-    .carousel-dot { width: 10px; height: 10px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; border: 0; background: var(--line); box-shadow: none; }
-    .carousel-dot[aria-current="true"] { background: var(--link); transform: scale(1.25); }
+    .carousel-controls { display: flex; justify-content: center; align-items: center; gap: .25rem; margin-top: .25rem; }
+    /* A 24 pixel target (WCAG 2.2 target size) around a 10 pixel dot. */
+    .carousel-dot { width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; border: 0; background: radial-gradient(circle, var(--line) 5px, transparent 5.5px); box-shadow: none; }
+    .carousel-dot[aria-current="true"] { background: radial-gradient(circle, var(--link) 6px, transparent 6.5px); }
     .carousel-pause { margin: 0 0 0 .5rem; padding: .25rem .6rem; font-size: .8rem; display: inline-flex; align-items: center; gap: .3rem; background: var(--bg); color: var(--muted-2); border: 1px solid var(--line); box-shadow: none; }
     @media (max-width: 1199px) { .carousel-arrow { display: none; } }
     @media (max-width: 40rem) { .collection-card { width: 78vw; } .collection-card img { height: 180px; } }

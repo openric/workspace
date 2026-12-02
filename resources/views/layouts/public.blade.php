@@ -17,7 +17,7 @@
         .catalogue-hero h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.02em; }
         .catalogue-lede { font-size: .95rem; color: var(--muted-2); text-align: justify; hyphens: auto; }
         .catalogue-counts { color: var(--muted); font-size: .88rem; }
-        .catalogue-search div { display: flex; gap: .5rem; max-width: 34rem; } .catalogue-search input { max-width: none; flex: 1; } .catalogue-search button { margin: 0; }
+        .catalogue-search div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: 34rem; } .catalogue-search input { max-width: none; flex: 1 1 12rem; min-width: 0; } .catalogue-search button { margin: 0; }
 .imageflow { margin: 1rem 0; padding: .6rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
         .imageflow ul { display: flex; gap: .6rem; overflow-x: auto; list-style: none; margin: 0; padding: 0 0 .3rem; scrollbar-width: thin; }
         .imageflow li { flex: none; width: 128px; margin: 0; }

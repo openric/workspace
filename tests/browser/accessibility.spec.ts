@@ -50,7 +50,8 @@ export async function signIn(page: Page, email = 'archivist@demo.invalid') {
 }
 
 test.describe('Accessibility (WCAG 2.2 AA, automated), public pages', () => {
-  for (const [name, url] of [['catalogue', '/discover'], ['search', '/discover?q=minutes'], ['sign-in', '/sign-in'], ['accessibility statement', '/accessibility-statement']]) {
+  for (const [name, url] of [['catalogue', '/discover'], ['search', '/discover?q=minutes'], ['sign-in', '/sign-in'], ['accessibility statement', '/accessibility-statement'],
+    ['explore the graph', '/discover/explore']]) {
     test(`${name} has no new critical or serious violations`, async ({ page }) => {
       await page.goto(url, { waitUntil: 'domcontentloaded' });
       expect(await scan(page, name)).toEqual([]);
@@ -60,6 +61,34 @@ test.describe('Accessibility (WCAG 2.2 AA, automated), public pages', () => {
   test('a record with a scan has no new critical or serious violations', async ({ page }) => {
     await page.goto(await first(page, '/discover?q=page', /\/discover\/records\//), { waitUntil: 'domcontentloaded' });
     expect(await scan(page, 'record')).toEqual([]);
+  });
+
+  test('a record\'s relationship graph has no new critical or serious violations', async ({ page }) => {
+    await page.goto(await first(page, '/discover?q=page', /\/discover\/records\//), { waitUntil: 'domcontentloaded' });
+    const graph = await page.locator('a[href*="/discover/graph/"]').first().getAttribute('href');
+    expect(graph, 'the button to the relationship graph').toBeTruthy();
+    await page.goto(graph!, { waitUntil: 'load' });
+    expect(await scan(page, 'relationship graph')).toEqual([]);
+  });
+
+  test('Explore the graph with a question built, and its answer, have no new critical or serious violations', async ({ page }) => {
+    await page.goto('/discover/explore', { waitUntil: 'load' });
+    const choice = page.locator('#sparnatural .htmlSelectUiUx.open .item-sel[tabindex="0"]');
+    test.skip(await page.locator('#sparnatural').count() === 0, 'no triple store on this host');
+    // The first kind, the first kind linked to it, the first link between them (Sparnatural chooses by itself where only one
+    // is possible), and any value.
+    const any = page.locator('#sparnatural .selectAll');
+    for (let i = 0; i < 3 && !(await any.isVisible()); i++) {
+      const pressed = await choice.first().elementHandle();
+      await pressed!.click();
+      await pressed!.waitForElementState('hidden');
+      await expect(choice.first().or(any).first()).toBeVisible();
+    }
+    await any.click();
+    expect(await scan(page, 'explore the graph, a question')).toEqual([]);
+    await page.locator('#explore-run').click();
+    await expect(page.locator('#explore-status')).toHaveText(/\d|Nothing/);
+    expect(await scan(page, 'explore the graph, an answer')).toEqual([]);
   });
 
   test('an authority record has no new critical or serious violations', async ({ page }) => {
@@ -106,5 +135,22 @@ test.describe('Accessibility (WCAG 2.2 AA, automated), staff pages', () => {
     test.skip(!model, 'the demonstration has no 3D model on this host');
     await page.goto(model!, { waitUntil: 'domcontentloaded' });
     expect(await scan(page, 'staff 3d model')).toEqual([]);
+  });
+});
+
+// WCAG 1.4.10 reflow: at 320 CSS pixels wide no public page scrolls sideways (v0.0.174 did, by 30 pixels, on the catalogue).
+test.describe('Reflow at 320 pixels, public pages', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+  for (const [name, url] of [['catalogue', '/discover'], ['search', '/discover?q=minutes'], ['sign-in', '/sign-in'],
+    ['accessibility statement', '/accessibility-statement'], ['explore the graph', '/discover/explore'], ['ways in', '/discover/ways-in']]) {
+    test(`${name} does not scroll sideways`, async ({ page }) => {
+      await page.goto(url, { waitUntil: 'load' });
+      const width = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(width, `${url} is ${width} pixels wide`).toBeLessThanOrEqual(320);
+    });
+  }
+  test('a record does not scroll sideways', async ({ page }) => {
+    await page.goto(await first(page, '/discover?q=page', /\/discover\/records\//), { waitUntil: 'load' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 });

@@ -75,8 +75,8 @@ jobs:
           SHACL_REQUIRED: '1'
 
   # Roadmap R1 hardening (external assessment of 7 November 2026): WCAG 2.2 AA with axe-core on the main public and staff
-  # pages, and the demonstration scenario's main steps by keyboard alone, against a Workspace holding the demonstration
-  # dataset. A new critical or serious violation fails the run, so the tag check refuses the release.
+  # pages, Explore the graph and a record's relationship graph, reflow at 320 pixels, and the demonstration scenario's main
+  # steps by keyboard alone, against a Workspace holding the demonstration dataset. A new critical or serious violation fails the run, so the tag check refuses the release.
   accessibility:
     name: Accessibility (WCAG 2.2 AA)
     if: github.ref_type != 'tag'
@@ -95,7 +95,19 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # The triple store, as on the live host, so Explore the graph is checked with the demonstration's published graph.
+      fuseki:
+        image: stain/jena-fuseki@sha256:b1d0c96f19adddef417520184471ac816cf36c6e72936a88ea02b29f4305929a # 5.1.0
+        env:
+          ADMIN_PASSWORD: fuseki-ci
+          FUSEKI_DATASET_1: openric-workspace
+        ports:
+          - 3030:3030
     env:
+      WORKSPACE_SPARQL_URL: http://127.0.0.1:3030
+      WORKSPACE_SPARQL_DATASET: openric-workspace
+      WORKSPACE_SPARQL_USER: admin
+      WORKSPACE_SPARQL_PASSWORD: fuseki-ci
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
@@ -130,6 +142,8 @@ jobs:
           php artisan workspace:install --institution="Riverside Demonstration Archive (synthetic)" --base-iri=https://demo.example.org \
             --admin-name="Demonstration administrator" --admin-email=admin@demo.invalid --skip-openric-vocabularies --no-interaction
           php artisan workspace:demo --password="$DEMO_PASSWORD"
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:3030/\$/ping && break; sleep 2; done
+          php artisan workspace:sparql:sync --full
           php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:8000/sign-in && break; sleep 1; done
       - name: Chromium for Playwright

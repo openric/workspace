@@ -93,3 +93,30 @@ test('the main steps of the demonstration scenario need no mouse', async ({ page
   await enter(page);
   expect(await page.locator('form[action$="/sign-out"]').count(), 'signed out').toBe(0);
 });
+
+// Explore the graph by keyboard alone (WCAG 2.1.1): Sparnatural answers the mouse only, so the page makes each of its
+// choices a button; Tab reaches the first kind, Enter chooses it and the focus moves to the next list, then Any, then Search.
+test('a question is asked in Explore the graph with no mouse', async ({ page }) => {
+  await page.goto('/discover/explore', { waitUntil: 'load' });
+  test.skip(await page.locator('#sparnatural').count() === 0, 'no triple store on this host');
+  await page.locator('#sparnatural .item-sel[tabindex="0"]').first().waitFor();
+  await tabTo(page, (el) => el.classList.contains('item-sel'));
+  // Each Enter chooses and moves the focus on; Sparnatural chooses by itself where only one choice is possible, so Any can
+  // come after fewer than three.
+  const on = (cls: string) => page.evaluate((c) => !!document.activeElement?.classList.contains(c), cls);
+  // The choice pressed is marked, so the focus must reach another one, shown on the page.
+  const moved = () => page.evaluate(() => {
+    const a = document.activeElement as HTMLElement | null;
+    return !!a && !a.hasAttribute('data-pressed') && a.getClientRects().length > 0 && (a.classList.contains('item-sel') || a.classList.contains('selectAll'));
+  });
+  for (let i = 0; i < 3 && !(await on('selectAll')); i++) {
+    await page.evaluate(() => { document.querySelectorAll('[data-pressed]').forEach((e) => e.removeAttribute('data-pressed')); document.activeElement?.setAttribute('data-pressed', ''); });
+    await page.keyboard.press('Enter');
+    await expect.poll(moved, { message: 'the focus moved on to the next choice', timeout: 5000 }).toBe(true);
+  }
+  expect(await page.evaluate(() => document.activeElement?.classList.contains('selectAll')), 'Any has the focus').toBe(true);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { message: 'Search has the focus', timeout: 5000 }).toBe('explore-run');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#explore-status')).toHaveText(/\d|Nothing/);
+});

@@ -24,6 +24,10 @@ It is at `/discover/explore`, where the institution has the graph switched on.
 
 The kinds of entity and the joins between them come from the OpenRiC shapes and the Workspace's relation types, and only those the published graph holds are offered, brought up to date each hour. The kinds have plain names: an organisation is a `rico:CorporateBody`; a collection, series or file is a `rico:RecordSet`.
 
+## By keyboard
+
+Every choice in the builder can be reached with Tab and pressed with Enter or Space. After a choice, the focus moves on to the next list. Once the link between the two kinds is chosen, the focus goes to **Any**: press it to take every value, or Tab to the field beside it to type a name. Then the focus goes to **Search**. The eye, **Remove** and **Options** are buttons as well.
+
 ## SPARQL
 
 Sparnatural writes a SPARQL query, and sends it to the institution's SPARQL endpoint, `/sparql`. Anyone can send their own queries there too, from any tool: SELECT, ASK, CONSTRUCT and DESCRIBE, answered within a time limit. An update is refused.
