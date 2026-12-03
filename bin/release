@@ -82,7 +82,8 @@ w() {
 for i in $(seq 1 40); do git -c credential.helper='!gh auth git-credential' push -q "$REPO" "$sha:refs/heads/main" && break; sleep 30; done
 echo "pushed $sha"
 # The branch as well as the commit: a branch's earlier run on the same commit is not main's (v0.0.176).
-r=$(w --commit "$sha" --branch main); echo "main: $r"; [ "$r" = success ] || exit 1
+r=$(w --commit "$sha" --branch main); echo "main: $r"
+[ "$r" = success ] || { echo "Main's CI run did not pass. If GitHub hung or failed rather than a test, re-run it (gh run rerun --failed -R openric/workspace RUN_ID; gh run list -R openric/workspace --branch main --limit 1 shows the id), then run bin/release again."; exit 1; }
 # GitHub's list of successful runs, which the tag check reads, can lag behind the run itself.
 for i in $(seq 1 60); do
   n=$(gh api "repos/openric/workspace/actions/workflows/ci.yml/runs?head_sha=$sha" --jq '[.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success")] | length' 2>/dev/null || echo 0)
