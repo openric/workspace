@@ -17,6 +17,7 @@ use App\Models\Deprecation;
 use App\Models\Institution;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class DeprecationService
 {
@@ -43,6 +44,11 @@ class DeprecationService
     /** The register entry the public may know of, for an entity of the institution: one that was public when it went. */
     public function known(Institution $institution, string $table, string $id): ?Deprecation
     {
+        // An identifier that is no UUID was never an entity: not found, not a database error (crawlers try other sites' paths).
+        if (! Str::isUuid($id)) {
+            return null;
+        }
+
         return Deprecation::where(['institution_id' => $institution->id, 'subject_table' => $table, 'subject_id' => $id, 'was_public' => true])->first();
     }
 

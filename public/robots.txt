@@ -1,0 +1,12 @@
+# OpenRiC Workspace. Published descriptions are open: crawl the catalogue (its sitemap is /sitemap.xml; a Sitemap line needs the full address, which differs per install).
+# The pages below are built afresh for each request (a graph two steps out, an AI answer, a SPARQL query) and add nothing
+# a description page does not already say, so crawlers are asked to leave them (3 Dec 2026).
+User-agent: *
+Disallow: /discover/graph/
+Disallow: /discover/ask
+Disallow: /sparql
+Disallow: /federation/search
+Disallow: /clipboard/
+Disallow: /api/ric/v1/graph
+Disallow: /api/ric/v1/graphql
+

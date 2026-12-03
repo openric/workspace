@@ -75,6 +75,10 @@ class GovernanceTest extends TestCase
         // The IRI goes where it always went, which now says so.
         $this->get($old->iri, ['Accept' => 'application/ld+json'])->assertRedirect(route('api.record', $old->id));
         $this->get(route('discover.record', $old->id))->assertStatus(410)->assertSee('Described again as one fonds.')->assertSee($new->iri);
+        // An identifier that is no UUID, as crawlers try from other sites, is not found, not a server error.
+        $this->get('/discover/records/smuts-funeral-scrapbook-p44.jpg')->assertNotFound();
+        $this->get('/discover/agents/not-an-id')->assertNotFound();
+        $this->get(self::API.'/records/not-an-id')->assertNotFound();
         $this->assertSame(1, $this->get(self::API.'/changelog')->json('deprecated_entities'));
     }
 
