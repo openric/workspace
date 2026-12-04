@@ -1,5 +1,7 @@
 {{-- OpenRiC Workspace - the styles every page shares, signed in or public. Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems. SPDX-License-Identifier: AGPL-3.0-or-later --}}
 {{-- The look of openric.org, reused: its shared shell (public/vendor/openric/shell-v1.css, a copy of openric.org/assets/shell/v1.css: tokens and the RiC entity colours) and the base styles of its site layout (_layouts/default.html in openric-spec), served from the Workspace with its fonts so no page calls a third party. The shell's header and contact button are not used: these are the institution's pages. --}}
+    {{-- The theme: the reader's choice in the footer (Automatic, Light, Dark), kept in this browser; Automatic follows the device. Set before the page draws, so it never flashes the other theme. ponytail: without JavaScript the page is light; a no-script dark page would need each dark rule twice. --}}
+    <script>(function () { var choice = "auto", dark = window.matchMedia("(prefers-color-scheme: dark)"); try { choice = localStorage.getItem("workspace-theme") || "auto"; } catch (e) {} function apply() { document.documentElement.setAttribute("data-theme", choice === "auto" ? (dark.matches ? "dark" : "light") : choice); } apply(); dark.addEventListener("change", apply); window.workspaceTheme = function (value) { if (value) { choice = value; try { localStorage.setItem("workspace-theme", value); } catch (e) {} apply(); } return choice; }; })();</script>
     <link rel="stylesheet" href="{{ asset('vendor/openric/shell-v1.css') }}">
     <style>
         @font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("{{ asset('vendor/openric/fonts/inter-latin-400-normal.woff2') }}") format("woff2"); }
@@ -23,19 +25,18 @@
             --ok-badge: #dcfce7; --ok-badge-ink: #14532d; --warn-badge: #fef3c7; --warn-badge-ink: #78350f; --neutral-badge: #e2e8f0; --neutral-badge-ink: #334155;
             --shadow: 0 1px 3px rgba(15, 23, 42, .05), 0 4px 14px -6px rgba(15, 23, 42, .08);
             --shadow-lg: 0 2px 6px rgba(15, 23, 42, .06), 0 20px 40px -20px rgba(15, 23, 42, .15);
-            color-scheme: light dark;
+            color-scheme: light;
         }
         /* Dark: the shell's own dark surface colours (its data-theme="dark" variant). */
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --ink: #e5e7eb; --muted: #9ca3af; --muted-2: #cbd5e1; --line: #1f2937;
-                --accent: #60a5fa; --on-accent: #0b1220; --link: #7cb3fb; --accent-h: #93c5fd;
-                --bg: #0b1220; --surface: #0f172a; --surface-2: #1f2937; --code-bg: #1f2937;
-                --error: #fca5a5; --error-bg: #2a1215; --ok: #6ee7b7; --ok-bg: #0f2a22;
-                --shadow: 0 1px 3px rgba(0, 0, 0, .4); --shadow-lg: 0 10px 30px -10px rgba(0, 0, 0, .6);
-                --page: #070d19; --tint: #16243d;
-                --ok-badge: #0f2a22; --ok-badge-ink: #6ee7b7; --warn-badge: #2b2006; --warn-badge-ink: #fcd34d; --neutral-badge: #1f2937; --neutral-badge-ink: #cbd5e1;
-            }
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --ink: #e5e7eb; --muted: #9ca3af; --muted-2: #cbd5e1; --line: #1f2937;
+            --accent: #60a5fa; --on-accent: #0b1220; --link: #7cb3fb; --accent-h: #93c5fd;
+            --bg: #0b1220; --surface: #0f172a; --surface-2: #1f2937; --code-bg: #1f2937;
+            --error: #fca5a5; --error-bg: #2a1215; --ok: #6ee7b7; --ok-bg: #0f2a22;
+            --shadow: 0 1px 3px rgba(0, 0, 0, .4); --shadow-lg: 0 10px 30px -10px rgba(0, 0, 0, .6);
+            --page: #070d19; --tint: #16243d;
+            --ok-badge: #0f2a22; --ok-badge-ink: #6ee7b7; --warn-badge: #2b2006; --warn-badge-ink: #fcd34d; --neutral-badge: #1f2937; --neutral-badge-ink: #cbd5e1;
         }
 
         * { box-sizing: border-box; }
@@ -99,7 +100,7 @@
         pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
         blockquote { border-left: 3px solid var(--link); margin: 1rem 0; padding: .5rem 1.1rem; color: var(--muted-2); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; }
         hr { border: none; border-top: 1px solid var(--line); margin: 2rem 0; }
-        @media (prefers-color-scheme: dark) { code { color: #bfdbfe; } }
+        [data-theme="dark"] code { color: #bfdbfe; }
 
         /* Tables, as openric.org: framed, rounded, small upper-case headings. */
         table { border-collapse: separate; border-spacing: 0; margin: 1.2rem 0; width: 100%; font-size: .94em; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
@@ -118,7 +119,7 @@
             border: 1px solid #cbd5e1; border-radius: 6px; background: var(--bg); color: var(--ink);
             transition: border-color .15s, box-shadow .15s;
         }
-        @media (prefers-color-scheme: dark) { input, select, textarea { border-color: #334155; } }
+        [data-theme="dark"] :is(input, select, textarea) { border-color: #334155; }
         textarea { max-width: 100%; line-height: 1.55; }
         input:focus, select:focus, textarea:focus { outline: none; border-color: var(--link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 25%, transparent); }
         input[type="checkbox"], input[type="radio"] { width: auto; accent-color: var(--accent); }
@@ -155,7 +156,7 @@
         .main-nav summary::after { content: ""; width: .35rem; height: .35rem; margin-left: .45rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); opacity: .7; }
         .main-nav > ul > li > a:hover, .main-nav summary:hover, .main-nav details[open] > summary { color: var(--accent); background: var(--surface-2); text-decoration: none; }
         .main-nav summary.here, .main-nav > ul > li > a[aria-current="page"] { color: var(--accent); font-weight: 600; }
-        @media (prefers-color-scheme: dark) { .main-nav summary.here, .main-nav > ul > li > a[aria-current="page"], .main-nav summary:hover, .main-nav details[open] > summary, .main-nav > ul > li > a:hover { color: #fff; } }
+        [data-theme="dark"] :is(.main-nav summary.here, .main-nav > ul > li > a[aria-current="page"], .main-nav summary:hover, .main-nav details[open] > summary, .main-nav > ul > li > a:hover) { color: #fff; }
         .main-nav details ul { position: absolute; z-index: 60; top: calc(100% + .3rem); left: 0; min-width: 14rem; padding: .35rem; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-lg); }
         .main-nav > ul > li:nth-last-child(-n+2) details ul { left: auto; right: 0; }
         .main-nav details a { display: block; padding: .45rem .7rem; border-radius: 5px; color: var(--ink); }
@@ -201,7 +202,7 @@
         .facet-years input { max-width: 6rem; }
         .snippet { display: block; font-size: .9rem; color: var(--muted-2); margin-top: .25rem; }
         .snippet mark { background: #fef08a; color: #1f2937; padding: 0 .1rem; border-radius: 2px; }
-        @media (prefers-color-scheme: dark) { .snippet mark { background: #a16207; color: #fff; } }
+        [data-theme="dark"] .snippet mark { background: #a16207; color: #fff; }
         @media (max-width: 52rem) { .search-layout { grid-template-columns: 1fr; } .search-facets { order: 2; } }
         /* Phones and narrow windows: nothing wider than the screen. Long IRIs and RiC-O terms wrap, wide tables scroll inside themselves, media shrink. */
         main, .main-nav { overflow-wrap: break-word; }

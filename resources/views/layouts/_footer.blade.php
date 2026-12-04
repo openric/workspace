@@ -25,6 +25,16 @@
                 @if(\App\Federation\TripleStore::configured())<li><a href="{{ route('discover.explore') }}">{{ __('Explore the graph') }}</a></li>@endif
             </ul>
         </nav>
+        {{-- The theme, kept in this browser by the script in layouts._style; hidden until that script runs, since it does nothing without it. --}}
+        <div class="theme-choice" hidden>
+            <label for="workspace-theme" style="margin-top: 0">{{ __('Theme') }}</label>
+            <select id="workspace-theme" onchange="window.workspaceTheme(this.value)" style="width: auto">
+                <option value="auto">{{ __('Automatic (as the device)') }}</option>
+                <option value="light">{{ __('Light') }}</option>
+                <option value="dark">{{ __('Dark') }}</option>
+            </select>
+        </div>
+        <script>(function () { var s = document.getElementById("workspace-theme"); if (s && window.workspaceTheme) { s.value = window.workspaceTheme(); s.parentNode.hidden = false; } })();</script>
     </div>
     <p class="site-footer-base">{!! __('Described in RiC (Records in Contexts). The data is open through the :api and :oai.', ['api' => '<a href="'.e(route('api.service')).'">'.e(__('OpenRiC API')).'</a>', 'oai' => '<a href="'.e(route('api.oai')).'?verb=Identify">OAI-PMH</a>']) !!}</p>
 </footer>

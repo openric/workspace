@@ -79,6 +79,19 @@ class AccessibilityTest extends TestCase
         $this->get('/discover')->assertOk()->assertSee(route('accessibility.statement'));
     }
 
+    public function test_every_page_offers_the_theme_choice_and_keys_dark_on_it(): void
+    {
+        $this->install();
+        foreach (['/discover', '/accessibility-statement'] as $page) {
+            $html = $this->get($page)->assertOk()->assertSee('workspace-theme', false)
+                ->assertSee('<option value="auto">Automatic (as the device)</option>', false)->getContent();
+            // The theme is set in the head, before the page draws, and dark is keyed on it, not on the device alone.
+            $this->assertLessThan(strpos($html, '</head>'), strpos($html, 'window.workspaceTheme = function'));
+            $this->assertStringContainsString(':root[data-theme="dark"]', $html);
+            $this->assertStringNotContainsString('@media (prefers-color-scheme: dark)', $html);
+        }
+    }
+
     public function test_every_staff_page_offers_a_skip_link_first(): void
     {
         $this->install();

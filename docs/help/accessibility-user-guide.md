@@ -14,6 +14,10 @@ The Workspace aims at WCAG 2.2 level AA, the international baseline for web acce
 
 Every catalogue has one at `/accessibility-statement`, linked from the foot of each public page. It follows the W3C model statement, as Heratio's does: the institution's commitment, the conformance status (partially conformant, level AA targeted), what has been done, the known limitations, how to report a barrier (through the catalogue's feedback form) and how the statement was prepared. It names the Workspace version it describes.
 
+## Light and dark
+
+Every page has a dark theme. It follows the device's setting unless the reader chooses Light or Dark in the **Theme** menu at the foot of the page; the choice is kept in that browser.
+
 ## What is checked on every release
 
 Two checks run in CI, in a browser, against a Workspace holding the demonstration dataset, and a release is refused while either fails:

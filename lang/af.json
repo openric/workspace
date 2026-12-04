@@ -7296,5 +7296,8 @@
     "Public questions answered with the model each day (0 stops it)": "Openbare vrae wat elke dag met die model beantwoord word (0 stop dit)",
     "Do not type personal details. Email addresses and long numbers are removed before your question is answered, but names, addresses and short numbers are not.": "Moenie persoonlike besonderhede tik nie. E-posadresse en lang nommers word verwyder voordat u vraag beantwoord word, maar name, adresse en kort nommers nie.",
     "Options": "Opsies",
-    "Show or hide in the answer": "Wys of versteek in die antwoord"
+    "Show or hide in the answer": "Wys of versteek in die antwoord",
+    "Automatic (as the device)": "Outomaties (soos die toestel)",
+    "Light": "Lig",
+    "Dark": "Donker"
 }

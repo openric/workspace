@@ -44,6 +44,7 @@ A record that is withdrawn is not simply gone. Its address answers that it has b
 - The **cart** holds reproductions asked for, where the institution sells them.
 - **Help**, at the foot of every page, opens the Help Center.
 - The language menu switches between the languages the institution offers.
+- The **Theme** menu, at the foot of every page, chooses Automatic, Light or Dark. Automatic follows the device's own setting, and is where every visitor starts. The choice is kept in that browser, for the public pages and the staff pages alike, and needs JavaScript; without it the pages are light.
 
 ## Open data
 
