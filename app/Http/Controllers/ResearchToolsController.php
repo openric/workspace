@@ -181,9 +181,10 @@ class ResearchToolsController extends Controller
     }
 
     /** A bibliography opened by its link. */
-    public function sharedBibliography(string $token): View
+    public function sharedBibliography(Request $request, string $token): View
     {
         $bibliography = $this->bibliographies->shared($token) ?? abort(404);
+        abort_unless(HostInstitution::serves($request, $bibliography->institution_id), 404);
 
         return view('research.bibliography-shared', ['bibliography' => $bibliography->load('citationStyle', 'entries.entryType'), 'service' => $this->bibliographies,
             'institution' => Institution::find($bibliography->institution_id)]);

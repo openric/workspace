@@ -22,4 +22,14 @@ final class HostInstitution
         return Institution::all()->first(fn (Institution $i) => parse_url($i->base_iri, PHP_URL_HOST) === $host)
             ?? (Institution::count() === 1 ? Institution::first() : null);
     }
+
+    /**
+     * Whether the request's site is the given institution's: a link one institution issues (a share link, a shared report,
+     * bibliography, favourites folder, offline catalogue or repatriation claim) opens on its own site only, never under
+     * another institution's name and look (adversarial tests, after the external audit of 8 November 2026).
+     */
+    public static function serves(Request $request, ?string $institutionId): bool
+    {
+        return $institutionId !== null && self::for($request)?->id === $institutionId;
+    }
 }

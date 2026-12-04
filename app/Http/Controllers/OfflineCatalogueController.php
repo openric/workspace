@@ -22,6 +22,7 @@ use App\Models\OfflineCatalogue;
 use App\Models\OfflineCatalogueShare;
 use App\Models\RecordResource;
 use App\Models\Repository;
+use App\Support\HostInstitution;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -133,10 +134,10 @@ class OfflineCatalogueController extends Controller
     }
 
     /** The package, for whoever holds a link that still opens. */
-    public function shared(string $token): BinaryFileResponse
+    public function shared(Request $request, string $token): BinaryFileResponse
     {
         $share = OfflineCatalogueShare::where('token_hash', hash('sha256', $token))->with('catalogue.mode', 'catalogue.status')->first();
-        abort_unless($share !== null && $share->catalogue !== null, 404);
+        abort_unless($share !== null && $share->catalogue !== null && HostInstitution::serves($request, $share->catalogue->institution_id), 404);
         abort_unless($share->open() && $share->catalogue->mode->notation !== 'archive', 410);
         // Counted before it is sent, in one statement, so a limit cannot be passed by asking at once.
         $counted = OfflineCatalogueShare::whereKey($share->id)->whereNull('revoked_at')

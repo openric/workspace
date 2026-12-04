@@ -17,9 +17,9 @@ use App\Models\FederationShareSetting;
 use App\Models\Institution;
 use App\Models\User;
 use App\Models\Vocabulary;
+use App\Support\OutboundAddress;
 use App\Support\Vocab;
 use App\Vocabulary\LocalSkos;
-use App\Webhooks\Webhooks;
 use EasyRdf\Graph;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -56,8 +56,8 @@ class VocabularySync
         try {
             $vocabulary->institution_id !== null || throw new InvalidArgumentException(__('A peer\'s vocabulary is taken only into one of the institution\'s own.'));
             $url = rtrim((string) $peer->base_url, '/').'/federation/vocabularies/'.rawurlencode($sync->remote_vocabulary).'.ttl';
-            ($peer->base_url && Webhooks::publicUrl($url)) || throw new RuntimeException(__('Its address is not a public one.'));
-            $response = Http::timeout(60)->withHeaders(['Accept' => 'text/turtle'])->withoutRedirecting()->get($url);
+            ($peer->base_url && ($options = OutboundAddress::tryOptions($url)) !== null) || throw new RuntimeException(__('Its address is not a public one.'));
+            $response = Http::timeout(60)->withOptions($options)->withHeaders(['Accept' => 'text/turtle'])->get($url);
             $response->successful() || throw new RuntimeException(__('The peer answered HTTP :status.', ['status' => $response->status()]));
             $turtle = $response->body();
             $graph = new Graph;

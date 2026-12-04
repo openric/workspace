@@ -28,6 +28,7 @@ use App\Models\RepatriationSetting;
 use App\Repatriation\Claims;
 use App\Repatriation\Dialogue;
 use App\Repatriation\Knowledge;
+use App\Support\HostInstitution;
 use App\Support\Vocab;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -119,10 +120,10 @@ class PublicRepatriationController extends Controller
         return view('discover.repatriation.thanks', ['disclaimer' => Claims::DISCLAIMER]);
     }
 
-    public function shared(string $token): View
+    public function shared(Request $request, string $token): View
     {
         $share = $this->dialogue->resolve($token);
-        if ($share === null) {
+        if ($share === null || ! HostInstitution::serves($request, $share->claim?->institution_id)) {
             return view('repatriation.shared-inactive');
         }
         $claim = $share->claim->load('status.labels', 'record', 'statusChanges.from.labels', 'statusChanges.to.labels');
@@ -135,7 +136,7 @@ class PublicRepatriationController extends Controller
     public function sharedMessage(Request $request, string $token): View|RedirectResponse
     {
         $share = $this->dialogue->resolve($token);
-        if ($share === null) {
+        if ($share === null || ! HostInstitution::serves($request, $share->claim?->institution_id)) {
             return view('repatriation.shared-inactive');
         }
         $data = $request->validate(['body' => ['required', 'string', 'max:60000']]);

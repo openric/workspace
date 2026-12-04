@@ -163,9 +163,9 @@ foreach (['place', 'vocabulary', 'concept', 'other', 'match', 'agent', 'apiKey',
     Route::pattern($parameter, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}');
 }
 
-Route::get('/vocab/{scheme}.ttl', [VocabularyController::class, 'turtleFile'])->where('scheme', '[a-z-]+');
-Route::get('/vocab/{scheme}', [VocabularyController::class, 'scheme'])->where('scheme', '[a-z-]+');
-Route::get('/vocab/{scheme}/{notation}', [VocabularyController::class, 'concept'])->where(['scheme' => '[a-z-]+', 'notation' => '[a-z0-9-]+']);
+Route::get('/vocab/{scheme}.ttl', [VocabularyController::class, 'turtleFile'])->where('scheme', '[a-z-]+')->name('vocab.turtle');
+Route::get('/vocab/{scheme}', [VocabularyController::class, 'scheme'])->where('scheme', '[a-z-]+')->name('vocab.scheme');
+Route::get('/vocab/{scheme}/{notation}', [VocabularyController::class, 'concept'])->where(['scheme' => '[a-z-]+', 'notation' => '[a-z0-9-]+'])->name('vocab.concept');
 
 // Public: the logo appears on the sign-in page too.
 Route::get('/branding/logo', [SettingsController::class, 'logo'])->name('branding.logo');
@@ -415,8 +415,8 @@ Route::middleware('guest')->group(function () {
     Route::get('/sign-in', [SessionController::class, 'create'])->name('sign-in');
     // Heratio's registration: a visitor asks for an account, where the institution takes requests.
     Route::get('/register', [RegistrationController::class, 'create'])->name('register');
-    Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:sign-in');
-    Route::post('/sign-in', [SessionController::class, 'store'])->middleware('throttle:sign-in');
+    Route::post('/register', [RegistrationController::class, 'store'])->middleware('throttle:sign-in')->name('register.store');
+    Route::post('/sign-in', [SessionController::class, 'store'])->middleware('throttle:sign-in')->name('sign-in.store');
     Route::get('/set-password/{token}', [PasswordController::class, 'createFromLink'])->name('password.set');
     Route::post('/set-password', [PasswordController::class, 'storeFromLink'])->middleware('throttle:sign-in')->name('password.store');
     // Single sign-on through the institution's identity provider, and the second factor after a password (roadmap phase 12b).

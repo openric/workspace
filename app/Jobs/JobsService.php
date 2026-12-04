@@ -33,6 +33,14 @@ class JobsService
     /** A pending job of the type, asked for by the account, working on the subject. */
     public function create(string $institutionId, string $type, string $name, ?User $user = null, ?Model $subject = null): BackgroundJob
     {
+        // A job is its institution's alone: the account that asks and the object it works on must be that institution's,
+        // whatever a caller passes (adversarial tests, after the external audit of 8 November 2026).
+        foreach ([$user, $subject] as $owner) {
+            if ($owner !== null && $owner->getAttribute('institution_id') !== null && $owner->getAttribute('institution_id') !== $institutionId) {
+                throw new InvalidArgumentException(__('A job works only on its own institution\'s objects.'));
+            }
+        }
+
         return BackgroundJob::create([
             'institution_id' => $institutionId, 'user_id' => $user?->id, 'type_id' => $this->concept(self::TYPES, $type)->id,
             'status_id' => $this->concept(self::STATUSES, 'pending')->id, 'name' => $name,

@@ -14,7 +14,7 @@ The screens are under **Admin**, **Federation** (`/federation`), for those who a
 
 ## Peers
 
-A peer is another catalogue the institution federates with: another institution here, another Workspace, a Heratio, a DSpace or Alma catalogue, or any OAI-PMH repository. For each, record its name, address, kind and, where it asks for one, its API key (kept encrypted). Switch a peer off to stop asking it without losing it.
+A peer is another catalogue the institution federates with: another institution here, another Workspace, a Heratio, a DSpace or Alma catalogue, or any OAI-PMH repository. For each, record its name, address, kind and, where it asks for one, its API key (kept encrypted). Switch a peer off to stop asking it without losing it. A peer's address must be a public one. It is checked each time the peer is asked, the request goes to the address that was checked, and no redirect is followed, so a peer cannot send a request into the server's own network. A DSpace peer's REST address is checked the same way.
 
 ## Searching other catalogues
 

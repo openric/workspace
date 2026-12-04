@@ -30,7 +30,7 @@ Every choice in the builder can be reached with Tab and pressed with Enter or Sp
 
 ## SPARQL
 
-Sparnatural writes a SPARQL query, and sends it to the institution's SPARQL endpoint, `/sparql`. Anyone can send their own queries there too, from any tool: SELECT, ASK, CONSTRUCT and DESCRIBE, answered within a time limit. An update is refused.
+Sparnatural writes a SPARQL query, and sends it to the institution's SPARQL endpoint, `/sparql`. Anyone can send their own queries there too, from any tool: SELECT, ASK, CONSTRUCT and DESCRIBE, answered within a time limit. An update is refused. So is a query with SERVICE, which would have the store ask another endpoint: the endpoint answers from the institution's own data only.
 
 ## What it holds
 

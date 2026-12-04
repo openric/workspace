@@ -7,6 +7,7 @@ use App\Http\Middleware\NoStoreWhenSignedIn;
 use App\Http\Middleware\RequireAccess;
 use App\Http\Middleware\RequireModule;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,6 +33,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // A page sent to a signed-in account is not kept by the browser, so Back shows nothing after a timeout or Log out.
         $middleware->appendToGroup('web', NoStoreWhenSignedIn::class);
         $middleware->appendToGroup('api', RequireModule::class);
+        // Before sign-in and any rate limit (which come after sign-in), so a module that is not offered answers 404 at once,
+        // never a sign-in redirect or 429, which would show the address exists (ModulesTest, after the outside source
+        // review of 4 December 2026).
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, RequireModule::class);
         // PayFast's notification comes from PayFast, with no CSRF token; the shop verifies it (roadmap phase 19a). A SWORD
         // deposit comes from Archivematica, signed in with an API key on each request (phase 15d).
         // A SPARQL query is posted from anywhere, as the protocol allows; it reads only published data (phase 16e).

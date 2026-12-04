@@ -43,4 +43,4 @@ Whether visitors may **ask for an account**, each request approved or rejected b
 
 ## Other settings
 
-Settings with screens of their own: **Sign-in settings** (single sign-on and two-factor sign-in), **Accession settings**, **Email**, **Webhooks**, **Federation**, **Archivematica** and the **Preservation** rules.
+Settings with screens of their own: **Sign-in settings** (single sign-on and two-factor sign-in), **Accession settings**, **Email**, **Webhooks**, **Federation**, **Archivematica** and the **Preservation** rules. A webhook's address, like a federation peer's and a sign-in provider's, must be a public one; it is checked each time, and no redirect from it is followed.

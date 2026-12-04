@@ -226,9 +226,11 @@ class Favourites
     }
 
     /** The folder a link opens, counting the visit; null when there is none or it has expired. */
-    public function shared(string $token): ?FavouriteFolder
+    public function shared(string $token, ?string $institutionId = null): ?FavouriteFolder
     {
-        $folder = FavouriteFolder::where('share_token_hash', hash('sha256', $token))->where(fn ($q) => $q->whereNull('share_expires_at')->orWhere('share_expires_at', '>', now()))->first();
+        // On another institution's site it is not found there, and the visit is not counted.
+        $folder = FavouriteFolder::where('share_token_hash', hash('sha256', $token))->where(fn ($q) => $q->whereNull('share_expires_at')->orWhere('share_expires_at', '>', now()))
+            ->when($institutionId !== null, fn ($q) => $q->where('institution_id', $institutionId))->first();
         $folder?->forceFill(['share_access_count' => $folder->share_access_count + 1, 'share_accessed_at' => now()])->saveQuietly();
 
         return $folder;

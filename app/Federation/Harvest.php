@@ -22,6 +22,7 @@ use App\Models\Institution;
 use App\Models\RecordResource;
 use App\Models\Repository;
 use App\Models\User;
+use App\Support\OutboundAddress;
 use App\Support\Vocab;
 use App\Webhooks\Webhooks;
 use Generator;
@@ -188,7 +189,7 @@ class Harvest
     {
         $response = null;
         for ($try = 0; $try < 3; $try++) {
-            $response = Http::timeout(60)->withHeaders(['Accept' => 'text/xml, application/xml', 'User-Agent' => 'OpenRiC-Workspace-Harvester/1.0'])->withoutRedirecting()->get($base, $query);
+            $response = Http::timeout(60)->withOptions(OutboundAddress::options($base))->withHeaders(['Accept' => 'text/xml, application/xml', 'User-Agent' => 'OpenRiC-Workspace-Harvester/1.0'])->get($base, $query);
             if ($response->status() !== 503) {
                 break;
             }

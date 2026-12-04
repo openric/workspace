@@ -91,10 +91,11 @@ class ShareLinks
      *
      * @return array{0: ?ShareLink, 1: ?string} the link, or the reason it was refused
      */
-    public function open(string $token, ?string $ip, ?string $agent, string $event = 'view'): array
+    public function open(string $token, ?string $ip, ?string $agent, string $event = 'view', ?string $institutionId = null): array
     {
         $link = ShareLink::where('token_hash', hash('sha256', $token))->with('record', 'issuedBy')->first();
-        if ($link === null) {
+        // Opened on another institution's site, it is not found there: neither counted nor logged.
+        if ($link === null || ($institutionId !== null && $link->institution_id !== $institutionId)) {
             return [null, 'not-found'];
         }
         $refusal = match (true) {

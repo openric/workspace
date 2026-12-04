@@ -8,7 +8,7 @@ heratio: ric-user-guide.md
 
 # Records in Contexts in the Workspace
 
-Records in Contexts (RiC) is the International Council on Archives' standard for describing archives as a network: records, the people and bodies who made and kept them, the activities that produced them, the places and rules they belong with, and the relations between all of these. RiC-CM 1.0 is the conceptual model; RiC-O 1.1 is the ontology that writes it down as linked data. The Workspace is built on both.
+Records in Contexts (RiC) is the International Council on Archives' standard for describing archives as a network: records, the people and bodies who made and kept them, the activities that produced them, the places and rules they belong with, and the relations between all of these. RiC-CM 1.0.1 is the conceptual model; RiC-O 1.1 is the ontology that writes it down as linked data. The Workspace is built on both.
 
 ## Why it matters day to day
 

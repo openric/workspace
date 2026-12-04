@@ -11,6 +11,7 @@ namespace App\Federation;
 
 use App\Models\Concept;
 use App\Models\FederationPeer;
+use App\Support\OutboundAddress;
 use App\Support\Vocab;
 use App\Webhooks\Webhooks;
 use Illuminate\Support\Facades\Http;
@@ -27,7 +28,7 @@ class Discovery
             return $this->save($peer, 'unreachable', $fields);
         }
         try {
-            $response = Http::timeout(10)->acceptJson()->withoutRedirecting()->get($base.'/open-data/protocol');
+            $response = Http::timeout(10)->acceptJson()->withOptions(OutboundAddress::options($base))->get($base.'/open-data/protocol');
         } catch (Throwable) {
             return $this->save($peer, 'unreachable', $fields);
         }
@@ -40,7 +41,7 @@ class Discovery
         $surfaces = array_values(array_filter((array) ($federation['surfaces'] ?? []), 'is_string'))
             ?: array_values(array_keys(array_filter(['search' => $federation['search_url'] ?? null, 'union' => $federation['union_url'] ?? null,
                 'vocabularies' => $federation['vocabularies_url'] ?? null, 'graph' => $federation['graph_url'] ?? null])));
-        $maturity = rescue(fn () => Http::timeout(10)->acceptJson()->withoutRedirecting()->get($base.'/open-data/maturity')->json(), null, false);
+        $maturity = rescue(fn () => Http::timeout(10)->acceptJson()->withOptions(OutboundAddress::options($base))->get($base.'/open-data/maturity')->json(), null, false);
         $grade = is_array($maturity) ? ($maturity['grade'] ?? $maturity['headline']['grade'] ?? $maturity['maturity']['grade'] ?? null) : null;
 
         return $this->save($peer, 'ok', $fields + ['protocol_version' => (string) ($document['protocol_version'] ?? '') ?: null, 'declared_surfaces' => $surfaces,

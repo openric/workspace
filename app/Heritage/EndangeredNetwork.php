@@ -29,8 +29,8 @@ use App\Models\FederationShareSetting;
 use App\Models\Institution;
 use App\Models\User;
 use App\Relations\EntityKinds;
+use App\Support\OutboundAddress;
 use App\Support\Vocab;
-use App\Webhooks\Webhooks;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response as HttpResponse;
 use Illuminate\Support\Collection;
@@ -109,15 +109,15 @@ class EndangeredNetwork
         $requireVerified = (bool) FederationShareSetting::for($institution->id)->require_verified;
         $remote = [];
         foreach ($this->peers($institution) as $peer) {
-            if (! ($address = $this->registerAddress($peer)) || ! Webhooks::publicUrl($address)) {
+            if (! ($address = $this->registerAddress($peer)) || ($options = OutboundAddress::tryOptions($address)) === null) {
                 $warnings[] = __('Peer :name: its address is not a public one.', ['name' => $peer->name]);
 
                 continue;
             }
-            $remote[$peer->id] = [$peer, $address];
+            $remote[$peer->id] = [$peer, $address, $options];
         }
         if ($remote !== []) {
-            $responses = Http::pool(fn (Pool $pool) => collect($remote)->map(fn ($r, $id) => $pool->as($id)->withHeaders(array_filter(['Accept' => 'application/json',
+            $responses = Http::pool(fn (Pool $pool) => collect($remote)->map(fn ($r, $id) => $pool->as($id)->withOptions($r[2])->withHeaders(array_filter(['Accept' => 'application/json',
                 'User-Agent' => 'OpenRiC-Workspace-Federation/1.0', 'X-API-Key' => $r[0]->api_key]))->timeout(max(1, intdiv($r[0]->timeout_ms, 1000)))->connectTimeout(2)
                 ->get($r[1], ['limit' => self::MAX_ITEMS]))->values()->all());
             foreach ($remote as $id => [$peer]) {

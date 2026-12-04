@@ -45,6 +45,8 @@ The files themselves never change. A new scan is a new instantiation, not a repl
 
 The reference copy and thumbnail are made from the master. **Make the viewing copies again** remakes them, for instance after a watermark is set. **Give your own copy** replaces the reference copy or thumbnail with an image of your choosing, such as a better crop; remaking the copies puts the made one back.
 
+A file's type is read from its content, not its name: a web page named `scan.png` is kept as a web page, and gets no copies. An SVG drawing gets none either, since it can name other files and addresses: it is kept as it is and given out only as a download. Files that are not pictures, sound or video are always given out as downloads, never opened in the browser as part of the site.
+
 ## Who sees the files
 
 The public sees a file only if the record and the instantiation are published, the instantiation is online, and the rights in force allow it. A file kept back can still be asked for: **Ask for access to these files** sends an access request, and an approved request opens them to the person who asked. See [Access requests](/help/article/access-requests-user-guide).

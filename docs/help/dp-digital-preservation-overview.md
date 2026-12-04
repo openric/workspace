@@ -34,4 +34,4 @@ Digital preservation keeps files usable, authentic and trustworthy for decades, 
 
 ## The tools it uses
 
-Formats are identified by Siegfried; viruses are found by ClamAV; images, PDFs, audio and video are converted by ImageMagick, Ghostscript, LibreOffice and FFmpeg. **Preservation** lists which of these are installed on the server. Every event names the tool and its version, so what was done can always be traced.
+Formats are identified by Siegfried; viruses are found by ClamAV; images, PDFs, audio and video are converted by ImageMagick, Ghostscript, LibreOffice and FFmpeg. **Preservation** lists which of these are installed on the server. Every event names the tool and its version, so what was done can always be traced. The tools treat a file as untrusted. ImageMagick reads an image only as the format it was identified as, and never fetches an address or reads another file named inside it. LibreOffice converts a document without fetching a linked image or file, running a macro, updating a link or recalculating a formula.

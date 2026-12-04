@@ -11,6 +11,7 @@
 namespace App\Federation;
 
 use App\Models\FederationPeer;
+use App\Support\OutboundAddress;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Support\Facades\Http;
@@ -34,7 +35,8 @@ class Connectors
     {
         $base = rtrim((string) ($peer->config['rest_base_url'] ?? $peer->base_url), '/');
         $rest = str_contains($base, '/server/api') ? $base : $base.'/server/api';
-        $response = Http::timeout(max(1, intdiv($peer->timeout_ms, 1000)))->connectTimeout(2)->acceptJson()
+        // The REST address is checked here, where it is asked: it may differ from the base address checked before.
+        $response = Http::timeout(max(1, intdiv($peer->timeout_ms, 1000)))->connectTimeout(2)->acceptJson()->withOptions(OutboundAddress::options($rest))
             ->withHeaders(array_filter(['X-API-Key' => $peer->api_key, 'User-Agent' => 'OpenRiC-Workspace-Federation/1.0']))
             ->get($rest.'/discover/search/objects', ['query' => $query, 'size' => max(1, min($peer->max_results, 100)), 'dsoType' => 'item']);
         $response->successful() || throw new RuntimeException('HTTP '.$response->status());
@@ -60,7 +62,7 @@ class Connectors
     /** @return list<array<string, mixed>> */
     private function alma(FederationPeer $peer, string $query): array
     {
-        $response = Http::timeout(max(1, intdiv($peer->timeout_ms, 1000)))->connectTimeout(2)->accept('application/xml')
+        $response = Http::timeout(max(1, intdiv($peer->timeout_ms, 1000)))->connectTimeout(2)->accept('application/xml')->withOptions(OutboundAddress::options((string) $peer->base_url))
             ->withHeaders(['User-Agent' => 'OpenRiC-Workspace-Federation/1.0'])
             ->get(rtrim((string) $peer->base_url, '/'), ['version' => '1.2', 'operation' => 'searchRetrieve', 'recordSchema' => 'marcxml',
                 'maximumRecords' => max(1, min($peer->max_results, 50)), 'query' => 'alma.all_for_ui="'.str_replace('"', ' ', $query).'"']);

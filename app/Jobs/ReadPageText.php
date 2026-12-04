@@ -70,7 +70,8 @@ class ReadPageText extends TrackedJob
     {
         foreach (['reference', 'master'] as $use) {
             $file = $instantiation->file($use);
-            if ($file !== null && str_starts_with((string) $file->mime_type, 'image/')) {
+            // A raster image only: the reader opens it in process, so never an SVG master, which can name other files.
+            if ($file !== null && str_starts_with((string) $file->mime_type, 'image/') && $file->mime_type !== 'image/svg+xml') {
                 return $file;
             }
         }

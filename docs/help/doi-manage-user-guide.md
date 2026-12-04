@@ -15,7 +15,7 @@ The screens are under **Public site**, **DOIs** (`/dois`), for anyone who may pu
 
 ## Setting it up
 
-DOIs need the institution's DataCite account: its repository ID, password and prefix, and whether it is DataCite's test service or production. It is the same account the research services use, kept under **Research**, **ORCID and DataCite**; the password is kept encrypted. Until it is set up, nothing is sent to DataCite.
+DOIs need the institution's DataCite account: its repository ID, password and prefix, and whether it is DataCite's test service or production. It is the same account the research services use, kept under **Research**, **ORCID and DataCite**; the password is kept encrypted. Until it is set up, nothing is sent to DataCite. DOIs are an optional module (MODULES.md): where the installation does not offer it, a record's DOI and funding panel is not shown, and its addresses are not found.
 
 Start with the **test service**. A DOI registered there behaves as a real one does, but does not resolve at doi.org, so an institution can try everything before it registers DOIs for good. A DOI keeps the service it was registered with: one registered with the test service cannot be changed through a production account, or the other way round.
 

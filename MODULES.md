@@ -24,6 +24,8 @@ Turning an experimental module off hides it; it never deletes what was made with
 
 ## Experimental, off unless named
 
+An address of a module that is not offered answers 404, as if it did not exist. Which module an address belongs to is decided by its route's name (`app/Support/Modules.php`); every route has a name, and one without is not offered at all. `ModulesTest` checks that every experimental address answers 404 with no module offered, and that no controller serves two modules, or a module and the supported core, unless that split has been reviewed.
+
 | `WORKSPACE_MODULES` name | What it is | Why it is experimental |
 |---|---|---|
 | `research` | Reading rooms, researchers and their registration, bookings, reproductions, research projects and the rest of Heratio's ahg-research (phase 19) | The largest module (about 80,000 lines of Heratio), beyond V1.0; no institution has asked for it yet |
@@ -34,7 +36,7 @@ Turning an experimental module off hides it; it never deletes what was made with
 | `federation` | Federation peers, federated and union search, harvesting (phase 16) | Depends on other installations |
 | `archivematica` | The Archivematica connection (phase 15) | Depends on an outside Archivematica |
 | `sword` | SWORD deposit (phase 15d) | Used only with Archivematica |
-| `dois` | DOIs through DataCite, and the DataCite account in the research services' settings (phase 20c) | Needs a DataCite account; test service first |
+| `dois` | DOIs through DataCite, a record's DOI and funding panel, and the DataCite account in the research services' settings (phase 20c) | Needs a DataCite account; test service first |
 | `3d` | 3D model settings, hotspots, saved views and the IIIF 3D manifest (phase 21, v0.0.141); a model file still shows in the viewer without it | The rest of phase 21 is parked |
 | `offline-catalogues` | Offline catalogues for a unit and everything inside it (phase 11c) | Recent; needs testing on real devices |
 | `webhooks` | Outgoing webhooks (phase 22) | An integration point an institution sets up deliberately |

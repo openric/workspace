@@ -14,6 +14,7 @@ use App\Models\Institution;
 use App\Relations\EntityKinds;
 use App\Research\Favourites;
 use App\Research\FavouritesExport;
+use App\Support\HostInstitution;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -115,9 +116,9 @@ class FavouritesController extends Controller
     }
 
     /** A shared folder, for anyone holding its link. */
-    public function shared(string $token): View
+    public function shared(Request $request, string $token): View
     {
-        $folder = $this->favourites->shared($token) ?? abort(404);
+        $folder = $this->favourites->shared($token, HostInstitution::for($request)?->id ?? '') ?? abort(404);
 
         return view('favourites.shared', ['folder' => $folder, 'items' => $this->favourites->sharedItems($folder), 'institution' => Institution::find($folder->institution_id)]);
     }

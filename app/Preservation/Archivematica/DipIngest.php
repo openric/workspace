@@ -149,6 +149,7 @@ class DipIngest
         $process = LimitedProcess::make($seven ? '7z' : 'tar', $seven ? ['7z', 'x', '-y', '-o'.$into, $archive] : ['tar', '-C', $into, '--no-same-owner', '-xf', $archive]);
         $process->setTimeout(3600)->run();
         $process->isSuccessful() || throw new RuntimeException(__('The package file cannot be opened.').' '.mb_substr($process->getErrorOutput(), 0, 500));
+        Archives::noLinks($into);
     }
 
     /** METS.<uuid>.xml, or else METS.xml, anywhere in the folder. */

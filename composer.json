@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "openric/workspace",
     "type": "project",
-    "description": "OpenRiC Workspace: an archival management application built natively on Records in Contexts (RiC-CM 1.0, RiC-O 1.1).",
+    "description": "OpenRiC Workspace: an archival management application built natively on Records in Contexts (RiC-CM 1.0.1, RiC-O 1.1).",
     "keywords": [
         "archives",
         "records-in-contexts",

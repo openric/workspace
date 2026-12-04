@@ -10,6 +10,7 @@
 
 namespace App\Accounts\Oidc;
 
+use App\Support\OutboundAddress;
 use Illuminate\Support\Facades\Http;
 use Jumbojett\OpenIDConnectClient;
 
@@ -41,7 +42,8 @@ class Client extends OpenIDConnectClient
 
     protected function fetchURL(string $url, ?string $post_body = null, array $headers = [])
     {
-        $request = Http::timeout(15)->withHeaders(collect($headers)->mapWithKeys(function ($h) {
+        // Every address the provider's discovery document names, not only its issuer, must be public; no redirect is followed.
+        $request = Http::timeout(15)->withOptions(OutboundAddress::options($url))->withHeaders(collect($headers)->mapWithKeys(function ($h) {
             [$name, $value] = array_map('trim', explode(':', $h, 2) + [1 => '']);
 
             return [$name => $value];

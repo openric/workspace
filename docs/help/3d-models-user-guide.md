@@ -59,7 +59,7 @@ A hotspot's text is a draft until the record is published, and is withdrawn with
 
 ## Sharing and IIIF
 
-A published model can be embedded in another page from `/discover/models/{instantiation}/embed`, with its published hotspots. Its IIIF manifest is at `/iiif/3d/{instantiation}/manifest`, after the IIIF 3D group's release candidate of January 2026: the model, a camera and a light on a canvas with depth, and its hotspots as annotations at a point. That model is provisional until the IIIF 3D specification is final.
+A published model can be embedded in another page from `/discover/models/{instantiation}/embed`, with its published hotspots. Its IIIF manifest is at `/iiif/3d/{instantiation}/manifest`, after the IIIF 3D group's release candidate of January 2026: the model, a camera and a light on a canvas with depth, and its hotspots as annotations at a point. That model is provisional until the IIIF 3D specification is final. Where the installation does not offer 3D models, the manifest's address is not found either.
 
 ## When something does not work
 

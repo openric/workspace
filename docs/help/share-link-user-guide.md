@@ -29,3 +29,5 @@ The link is shown once, to copy and send; the Workspace keeps only a hash of it.
 ## What a link does not do
 
 The recipient sees the record as the person who made the link may read it, decided again at every use and never more, and its files only while that person may still receive them. Use it for a person; to open a record to everyone, publish it.
+
+A link opens only on its own institution's site. Where one installation serves several institutions, a link tried on another's address is not found, and the attempt is neither counted nor logged. The same holds for every other link the Workspace makes: a shared report, bibliography, favourites folder or offline catalogue, and a repatriation claim's link.

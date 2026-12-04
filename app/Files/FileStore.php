@@ -74,6 +74,17 @@ class FileStore
      *
      * @return array<string, array> use => what ingest() returns
      */
+    /** ImageMagick's coders for the image types the server has sniffed, so ImageMagick reads it as that and guesses nothing. */
+    private const CODERS = ['image/jpeg' => 'jpeg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/tiff' => 'tiff', 'image/webp' => 'webp',
+        'image/bmp' => 'bmp', 'image/x-ms-bmp' => 'bmp', 'image/jp2' => 'jp2', 'image/heic' => 'heic', 'image/heif' => 'heic', 'image/avif' => 'avif',
+        'image/x-portable-pixmap' => 'ppm', 'image/x-portable-graymap' => 'pgm', 'image/x-portable-bitmap' => 'pbm', 'image/x-tga' => 'tga'];
+
+    /** The coder prefix for a type, as in png:file; none for a type not listed, which the policy above still holds to. */
+    public static function coder(string $mime): string
+    {
+        return isset(self::CODERS[$mime]) ? self::CODERS[$mime].':' : '';
+    }
+
     public function copies(string $institutionId, string $masterPath, string $mime, ?array $watermark = null, ?string $name = null): array
     {
         // A 3D model other than a GLB, or any model where Blender can render its thumbnail (roadmap phase 21).
@@ -98,7 +109,9 @@ class FileStore
         if (MediaDuration::timed($mime)) {
             return $this->mediaCopies($institutionId, $masterPath, $mime);
         }
-        if (! str_starts_with($mime, 'image/') && $mime !== 'application/pdf') {
+        // SVG is a document that can name other files and addresses, so it is never rasterised here: it is kept and
+        // sent as a download, sandboxed (FileResponse), with no image copies (adversarial tests, 8 November 2026 audit).
+        if ((! str_starts_with($mime, 'image/') && $mime !== 'application/pdf') || $mime === 'image/svg+xml') {
             return [];
         }
         $page = null;
@@ -120,7 +133,7 @@ class FileStore
                 // crash or run away (a damaged TIFF can) costs only the copies, never the request or import.
                 $temp = tempnam(sys_get_temp_dir(), 'wsc');
                 $process = LimitedProcess::make('imagemagick', ['convert', '-limit', 'memory', '512MiB', '-limit', 'map', '1GiB', '-limit', 'time', '120',
-                    $source.'[0]', '-auto-orient', '-background', 'white', '-flatten', '-thumbnail', "{$side}x{$side}>", '-strip', '-quality', '85', 'jpeg:'.$temp]);
+                    self::coder($page !== null ? 'image/png' : $mime).$source.'[0]', '-auto-orient', '-background', 'white', '-flatten', '-thumbnail', "{$side}x{$side}>", '-strip', '-quality', '85', 'jpeg:'.$temp]);
                 $process->setTimeout(150)->run();
                 if (! $process->isSuccessful() || filesize($temp) === 0) {
                     @unlink($temp);

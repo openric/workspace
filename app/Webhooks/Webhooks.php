@@ -19,6 +19,7 @@ use App\Jobs\DeliverWebhook;
 use App\Models\Concept;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
+use App\Support\OutboundAddress;
 use App\Support\Vocab;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -90,8 +91,7 @@ class Webhooks
         $attempts = $delivery->attempt_count + 1;
         [$code, $answer] = [null, null];
         try {
-            self::publicUrl($hook->url) || throw new InvalidArgumentException(__('The address is not a public one.'));
-            $response = Http::timeout(10)->withoutRedirecting()->withBody($body, 'application/json')->withHeaders([
+            $response = Http::timeout(10)->withOptions(OutboundAddress::options($hook->url))->withBody($body, 'application/json')->withHeaders([
                 'User-Agent' => 'OpenRiC-Workspace-Webhook', 'X-OpenRiC-Event' => $delivery->payload['event'], 'X-OpenRiC-Delivery' => $delivery->id,
                 'X-OpenRiC-Signature' => 'sha256='.hash_hmac('sha256', $body, $hook->secret)])->post($hook->url);
             [$code, $answer] = [$response->status(), mb_substr($response->body(), 0, 2000)];
@@ -136,17 +136,7 @@ class Webhooks
     /** An http(s) address whose host resolves only to public addresses (no loopback, private, link-local or reserved). */
     public static function publicUrl(string $url): bool
     {
-        $parts = parse_url($url);
-        if (! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) || empty($parts['host']) || isset($parts['user'])) {
-            return false;
-        }
-        if (! config('workspace.webhooks_check_hosts', true)) {
-            return true;
-        }
-        $host = trim($parts['host'], '[]');
-        $addresses = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : [...(gethostbynamel($host) ?: []), ...array_column(@dns_get_record($host, DNS_AAAA) ?: [], 'ipv6')];
-
-        return $addresses !== [] && array_filter($addresses, fn ($ip) => ! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) === [];
+        return OutboundAddress::isPublic($url);
     }
 
     private function concept(string $vocabulary, string $notation): string

@@ -22,6 +22,7 @@ use App\Relations\EntityKinds;
 use App\Reports\ReportBuilder;
 use App\Reports\ReportDelivery;
 use App\Reports\ReportExport;
+use App\Support\HostInstitution;
 use App\Support\Vocab;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -262,9 +263,9 @@ class ReportBuilderController extends Controller
     }
 
     /** A report opened by its share link, without signing in. */
-    public function shared(string $token): Response
+    public function shared(Request $request, string $token): Response
     {
-        $report = preg_match('/^[A-Za-z0-9]{64}$/', $token) ? app(ReportDelivery::class)->open($token) : null;
+        $report = preg_match('/^[A-Za-z0-9]{64}$/', $token) ? app(ReportDelivery::class)->open($token, HostInstitution::for($request)?->id ?? '') : null;
         abort_if($report === null, 404);
 
         return response()->view('reports.builder.print', ['document' => $this->builder->document($report->load('status.labels'))])

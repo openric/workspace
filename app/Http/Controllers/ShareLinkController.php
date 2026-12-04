@@ -16,6 +16,7 @@ use App\Models\Institution;
 use App\Models\RecordResource;
 use App\Models\ShareLink;
 use App\Research\ShareLinks;
+use App\Support\HostInstitution;
 use App\Support\Vocab;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,7 @@ class ShareLinkController extends Controller
     /** The record, for whoever holds the link. */
     public function open(Request $request, string $token): View|Response
     {
-        [$link, $refusal] = $this->links->open($token, $request->ip(), $request->userAgent());
+        [$link, $refusal] = $this->links->open($token, $request->ip(), $request->userAgent(), 'view', HostInstitution::for($request)?->id ?? '');
         if ($link === null) {
             return response()->view('share-links.refused', ['refusal' => $refusal], $refusal === 'not-found' ? 404 : 410);
         }
@@ -81,7 +82,7 @@ class ShareLinkController extends Controller
 
     public function file(Request $request, string $token, DigitalFile $file): Response
     {
-        [$link, $refusal] = $this->links->open($token, $request->ip(), $request->userAgent(), 'download');
+        [$link, $refusal] = $this->links->open($token, $request->ip(), $request->userAgent(), 'download', HostInstitution::for($request)?->id ?? '');
         abort_if($link === null, $refusal === 'not-found' ? 404 : 410);
         $file->load('instantiation.record', 'instantiation.availability', 'use');
         abort_unless($this->links->deliverable($link, $file), 404);

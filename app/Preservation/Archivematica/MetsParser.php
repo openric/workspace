@@ -104,7 +104,7 @@ class MetsParser
         libxml_clear_errors();
 
         $doc = new DOMDocument;
-        $loaded = $doc->loadXML($xml);
+        $loaded = $doc->loadXML($xml, LIBXML_NONET); // never a DTD or entity fetched from the network
         if (! $loaded) {
             $errors = libxml_get_errors();
             libxml_clear_errors();

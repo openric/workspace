@@ -249,6 +249,10 @@ else
     if [ -f "$SITE" ] && ! grep -q 'Written by bin/install' "$SITE"; then
         warn "$SITE exists and was not written by bin/install: left as it is"
     else
+        # With --https the browser is told to come back only over HTTPS, as INSTALL.md step 7 has it (certbot keeps the line
+        # in the server it moves to port 443). Found by the outside installer's pack, 4 December 2026: the command left it out.
+        HSTS=""
+        [ "$HTTPS" -eq 1 ] && HSTS='add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;'
         cat > "$SITE" <<NGINX
 # Written by bin/install for the OpenRiC Workspace (INSTALL.md, step 7).
 server {
@@ -261,6 +265,7 @@ server {
     add_header X-Frame-Options        "SAMEORIGIN"                      always;
     add_header X-Content-Type-Options "nosniff"                         always;
     add_header Referrer-Policy        "strict-origin-when-cross-origin" always;
+    $HSTS
 
     location / { try_files \$uri \$uri/ /index.php?\$query_string; }
     location = /favicon.ico { access_log off; log_not_found off; }

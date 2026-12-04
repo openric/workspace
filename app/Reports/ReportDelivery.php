@@ -140,10 +140,11 @@ final class ReportDelivery
     }
 
     /** The report a share link opens, if it is still open; counts the opening. */
-    public function open(string $token): ?CustomReport
+    public function open(string $token, ?string $institutionId = null): ?CustomReport
     {
         $share = ReportShare::where('token', hash('sha256', $token))->with('report')->first();
-        if (! $share?->isOpen()) {
+        // On another institution's site it is not found there, and not counted.
+        if (! $share?->isOpen() || ($institutionId !== null && $share->report?->institution_id !== $institutionId)) {
             return null;
         }
         $share->increment('opened');

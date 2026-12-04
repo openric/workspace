@@ -8,7 +8,7 @@ heratio: core-user-guide.md
 
 # Getting started with the OpenRiC Workspace
 
-The OpenRiC Workspace is an archival description and management system built on Records in Contexts (RiC-CM 1.0 and the RiC-O 1.1 ontology). It does what Heratio does for an archive, from intake to the public catalogue, but every record it keeps is a RiC entity with a persistent IRI, and everything it publishes can be read as RiC-O.
+The OpenRiC Workspace is an archival description and management system built on Records in Contexts (RiC-CM 1.0.1 and the RiC-O 1.1 ontology). It does what Heratio does for an archive, from intake to the public catalogue, but every record it keeps is a RiC entity with a persistent IRI, and everything it publishes can be read as RiC-O.
 
 This guide is the map for a first day. The other guides go into each area.
 

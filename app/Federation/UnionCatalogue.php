@@ -14,6 +14,7 @@ namespace App\Federation;
 use App\Models\Concept;
 use App\Models\FederationShareSetting;
 use App\Models\Institution;
+use App\Support\OutboundAddress;
 use App\Webhooks\Webhooks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -90,7 +91,7 @@ class UnionCatalogue
         (! $member->is_self && $member->base_url && Webhooks::publicUrl($member->base_url)) || throw new RuntimeException(__('Its address is not a public one.'));
         $seen = [];
         for ($page = 1, $last = 1; $page <= $last && $page <= 1000; $page++) {
-            $response = Http::timeout(30)->acceptJson()->get($member->base_url.'/union/records', ['self' => 1, 'page' => $page, 'per_page' => self::MAX_PER_PAGE]);
+            $response = Http::timeout(30)->acceptJson()->withOptions(OutboundAddress::options($member->base_url))->get($member->base_url.'/union/records', ['self' => 1, 'page' => $page, 'per_page' => self::MAX_PER_PAGE]);
             $response->successful() || throw new RuntimeException(__('The member answered HTTP :status.', ['status' => $response->status()]));
             $last = max(1, (int) $response->json('last_page', 1));
             $rows = collect((array) $response->json('records', []))->filter(fn ($r) => is_array($r) && filled($r['record_ref'] ?? null) && filled($r['title'] ?? null))

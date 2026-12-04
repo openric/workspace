@@ -21,6 +21,7 @@ use App\Models\Institution;
 use App\Models\RecordResource;
 use App\Models\User;
 use App\Search\SearchService;
+use App\Support\OutboundAddress;
 use App\Support\Vocab;
 use App\Webhooks\Webhooks;
 use Illuminate\Http\Client\ConnectionException;
@@ -108,15 +109,15 @@ class FederatedSearch
                             'results' => [], 'ms' => (int) ((microtime(true) - $at) * 1000), 'error' => mb_substr($e->getMessage(), 0, 300)];
                     }
                 }
-            } elseif (! ($address = $peer->searchAddress()) || ! Webhooks::publicUrl($address)) {
+            } elseif (! ($address = $peer->searchAddress()) || ($options = OutboundAddress::tryOptions($address)) === null) {
                 $outcomes[$peer->id] = ['peer' => $peer, 'status' => 'skipped', 'verification' => null, 'results' => [], 'ms' => 0, 'error' => __('Its address is not a public one.')];
             } else {
-                $remote[$peer->id] = [$peer, $address];
+                $remote[$peer->id] = [$peer, $address, $options];
             }
         }
         if ($remote !== []) {
             $at = microtime(true);
-            $responses = Http::pool(fn (Pool $pool) => collect($remote)->map(fn ($r, $id) => $pool->as($id)->withHeaders(array_filter(['Accept' => 'application/json',
+            $responses = Http::pool(fn (Pool $pool) => collect($remote)->map(fn ($r, $id) => $pool->as($id)->withOptions($r[2])->withHeaders(array_filter(['Accept' => 'application/json',
                 'User-Agent' => 'OpenRiC-Workspace-Federation/1.0', 'X-API-Key' => $r[0]->api_key]))->timeout(max(1, intdiv($r[0]->timeout_ms, 1000)))->connectTimeout(2)
                 ->get($r[1], ['q' => $query, 'limit' => $r[0]->max_results, 'format' => 'json']))->values()->all());
             foreach ($remote as $id => [$peer]) {

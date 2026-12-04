@@ -15,7 +15,7 @@ final class Modules
 {
     /** Each experimental module and the route names that belong to it. */
     public const EXPERIMENTAL = [
-        'research' => ['research.*', 'reading-room.*', 'registrations.*', 'register'],
+        'research' => ['research.*', 'reading-room.*', 'registrations.*', 'register', 'register.*'],
         'repatriation' => ['repatriation.*', 'discover.repatriation*'],
         'heritage' => ['heritage.*', 'discover.at-risk*', 'discover.displaced*'],
         'scholarship' => ['scholarship.*', 'discover.research-leads*', 'languages.*', 'discover.languages*', 'discover.transcribe*'],
@@ -24,8 +24,8 @@ final class Modules
         'archivematica' => ['archivematica.*'],
         'sword' => ['sword.*'],
         // The DataCite account is kept with the research services' settings, which DOIs need without the rest of research.
-        'dois' => ['dois.*', 'research.services.*'],
-        '3d' => ['models.*', 'discover.models*'],
+        'dois' => ['dois.*', 'research.services.*', 'records.doi', 'records.funding.*'],
+        '3d' => ['models.*', 'discover.models*', 'iiif.model3d'],
         'offline-catalogues' => ['offline-catalogues.*'],
         'webhooks' => ['webhooks.*'],
         'intake' => ['intake.*', 'api.intake'],
@@ -53,9 +53,16 @@ final class Modules
         return $routeName ? array_keys(array_filter(self::EXPERIMENTAL, fn (array $patterns) => Str::is($patterns, $routeName))) : [];
     }
 
-    /** A route is offered when it is supported or any module it belongs to is on. */
+    /**
+     * A route is offered when it is supported or any module it belongs to is on. A route with no name belongs to no
+     * module anyone can tell, so it is not offered (the outside review of 4 December 2026, OR-02: POST /register had no
+     * name, and stayed open with the research module off); ModulesTest holds every route to a name.
+     */
     public static function routeOn(?string $routeName): bool
     {
+        if ($routeName === null || $routeName === '') {
+            return false;
+        }
         $modules = self::of($routeName);
 
         return $modules === [] || array_filter($modules, fn (string $m) => self::on($m)) !== [];

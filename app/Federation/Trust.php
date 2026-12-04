@@ -15,6 +15,7 @@ namespace App\Federation;
 use App\Audit\AuditChain;
 use App\Audit\Crypto\KeyPair;
 use App\Models\FederationPeer;
+use App\Support\OutboundAddress;
 use App\Webhooks\Webhooks;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -96,7 +97,7 @@ class Trust
             return null;
         }
         $documents = Cache::remember('federation:key:'.sha1($base), 3600, function () use ($base) {
-            $get = fn (string $url) => rescue(fn () => Http::timeout(5)->acceptJson()->get($url)->json(), null, false);
+            $get = fn (string $url) => rescue(fn () => Http::timeout(5)->acceptJson()->withOptions(OutboundAddress::options($url))->get($url)->json(), null, false);
             $named = $get($base.'/open-data/protocol')['federation']['public_key_url'] ?? null;
             $urls = array_values(array_filter([is_string($named) && Webhooks::publicUrl($named) ? $named : null, $base.'/.well-known/openric-federation-key', $base.'/.well-known/ai-inference-pubkey']));
 

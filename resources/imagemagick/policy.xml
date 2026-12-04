@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OpenRiC Workspace - the ImageMagick policy every conversion runs under, on top of the system's own
+  (LimitedProcess sets MAGICK_CONFIGURE_PATH to this folder for ImageMagick; a policy here adds to the system's,
+  it cannot loosen it). So an install does not depend on its distribution's policy.xml: no address is fetched,
+  no file is read by name from inside an image, and no format that is really a script or a drawing program is read
+  (adversarial tests, after the external audit of 8 November 2026). PDF pages go through pdftoppm, never ImageMagick;
+  SVG is not rasterised at all. LABEL stays allowed: the watermark is drawn with it.
+  Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems
+  SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<policymap>
+  <policy domain="delegate" rights="none" pattern="URL" />
+  <policy domain="delegate" rights="none" pattern="HTTP" />
+  <policy domain="delegate" rights="none" pattern="HTTPS" />
+  <policy domain="delegate" rights="none" pattern="FTP" />
+  <policy domain="path" rights="none" pattern="@*" />
+  <policy domain="coder" rights="none" pattern="URL" />
+  <policy domain="coder" rights="none" pattern="HTTP" />
+  <policy domain="coder" rights="none" pattern="HTTPS" />
+  <policy domain="coder" rights="none" pattern="FTP" />
+  <policy domain="coder" rights="none" pattern="MVG" />
+  <policy domain="coder" rights="none" pattern="MSL" />
+  <policy domain="coder" rights="none" pattern="TEXT" />
+  <policy domain="coder" rights="none" pattern="TXT" />
+  <policy domain="coder" rights="none" pattern="EPHEMERAL" />
+  <policy domain="coder" rights="none" pattern="SHOW" />
+  <policy domain="coder" rights="none" pattern="WIN" />
+  <policy domain="coder" rights="none" pattern="X" />
+  <policy domain="coder" rights="none" pattern="INLINE" />
+  <policy domain="coder" rights="none" pattern="PS" />
+  <policy domain="coder" rights="none" pattern="PS2" />
+  <policy domain="coder" rights="none" pattern="PS3" />
+  <policy domain="coder" rights="none" pattern="EPS" />
+  <policy domain="coder" rights="none" pattern="EPI" />
+  <policy domain="coder" rights="none" pattern="EPSF" />
+  <policy domain="coder" rights="none" pattern="EPSI" />
+  <policy domain="coder" rights="none" pattern="PDF" />
+  <policy domain="coder" rights="none" pattern="PDFA" />
+  <policy domain="coder" rights="none" pattern="XPS" />
+  <policy domain="coder" rights="none" pattern="PCL" />
+  <policy domain="coder" rights="none" pattern="SVG" />
+  <policy domain="coder" rights="none" pattern="SVGZ" />
+  <policy domain="coder" rights="none" pattern="MSVG" />
+  <policy domain="coder" rights="none" pattern="MSVGZ" />
+  <policy domain="coder" rights="none" pattern="RSVG" />
+</policymap>

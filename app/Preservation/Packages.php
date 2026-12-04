@@ -325,6 +325,7 @@ class Packages
         $process = LimitedProcess::make('tar', ['tar', '-C', $into, '--no-same-owner', '-xf', $archive]);
         $process->setTimeout(3600)->run();
         $process->isSuccessful() || throw new RuntimeException(__('The package file cannot be opened.').' '.$process->getErrorOutput());
+        Archives::noLinks($into);
     }
 
     /** A path in a manifest, as RFC 8493 section 2.1.3 escapes it. */

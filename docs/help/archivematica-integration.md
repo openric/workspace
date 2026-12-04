@@ -25,6 +25,8 @@ From a unit, send it as a **transfer**. The Workspace puts its files and metadat
 
 DIPs that Archivematica made can be fetched from the Storage Service and taken in, their files becoming the unit's instantiations. Archivematica can also upload a DIP into the Workspace by SWORD, as it does into AtoM; see [Information packages](/help/article/dp-oais-packages).
 
+A DIP is refused, and nothing of it kept, if it holds a symbolic or hard link, names a file outside itself, or would unpack to more files or bytes than the server allows. Archivematica makes none of these; a package that has one has been altered.
+
 ## Processing configuration
 
 Archivematica's own processing configuration decides what it does with a transfer. The Workspace does not ship one; an operator can supply the institution's.

@@ -91,4 +91,67 @@ class ModulesTest extends TestCase
             $this->assertSame([], Modules::of($supported), "$supported is supported");
         }
     }
+
+    /**
+     * Every route has a name, so it belongs to a module or to none knowingly; one with no name is not offered at all
+     * (the outside review of 4 December 2026, OR-02: POST /register had none, and stayed open with research off).
+     */
+    public function test_every_route_has_a_name_and_one_without_is_not_offered(): void
+    {
+        $unnamed = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => $r->getName() === null)->map->uri()->values()->all();
+        // The framework's health check alone, which runs no middleware at all.
+        $this->assertSame(['up'], $unnamed);
+        $this->assertFalse(Modules::routeOn(null));
+        $this->assertFalse(Modules::routeOn(''));
+    }
+
+    /**
+     * A controller whose routes are split between modules, or between a module and the supported core, is a place where
+     * a new route can be put on the wrong side: each such controller is listed here after review, and a new one fails.
+     */
+    public function test_no_controller_mixes_modules_unless_reviewed(): void
+    {
+        $reviewed = [
+            // The heritage register and the endangered network's peer exchange: two modules, no supported route.
+            'App\Http\Controllers\PublicHeritageController' => ['federation', 'heritage'],
+            // Static pages are core; articles are their own module.
+            'App\Http\Controllers\SiteController' => ['-', 'articles'],
+            'App\Http\Controllers\SiteAdminController' => ['-', 'articles', 'dashboards'],
+            // Cite this record is core; the rest is research.
+            'App\Http\Controllers\ResearchToolsController' => ['-', 'research'],
+            // DataCite settings serve DOIs without the rest of research.
+            'App\Http\Controllers\ResearchFundingController' => ['research', 'research,dois'],
+            // Information packages are core; Archivematica is its own module.
+            'App\Http\Controllers\PackageController' => ['-', 'archivematica'],
+        ];
+        $found = [];
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            $found[explode('@', $route->getActionName())[0]][implode(',', Modules::of($route->getName())) ?: '-'] = true;
+        }
+        $mixed = collect($found)->filter(fn ($groups) => count($groups) > 1)->map(fn ($groups) => collect(array_keys($groups))->sort()->values()->all())->sortKeys()->all();
+        $this->assertSame(collect($reviewed)->sortKeys()->all(), $mixed);
+    }
+
+    /** With no module offered, every route of every experimental module answers 404, signed in or not, whatever its method. */
+    public function test_with_none_offered_every_experimental_route_is_not_found(): void
+    {
+        config(['workspace.modules' => '']);
+        $checked = 0;
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            if (Modules::of($route->getName()) === []) {
+                continue;
+            }
+            $this->assertFalse(Modules::routeOn($route->getName()), $route->getName());
+            $uri = '/'.preg_replace('/\{[^}]+\}/', '00000000-0000-4000-8000-000000000000', ltrim($route->uri(), '/'));
+            $method = collect($route->methods())->first(fn ($m) => $m !== 'HEAD');
+            foreach ([null, $this->admin] as $who) {
+                $who ? $this->actingAs($who) : auth()->logout();
+                $status = $this->call($method, $uri)->getStatusCode();
+                // 404, or 405 where a placeholder makes the address another route's; never an answer from the module.
+                $this->assertContains($status, [404, 405], "$method $uri answered $status with the module off");
+            }
+            $checked++;
+        }
+        $this->assertGreaterThan(200, $checked);
+    }
 }

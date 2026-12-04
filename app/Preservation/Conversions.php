@@ -109,7 +109,7 @@ class Conversions
         mkdir($work, 0700);
         $started = microtime(true);
         try {
-            $output = $this->run($tool, $this->store->path($source->storage_path), $work, $ext, $options);
+            $output = $this->run($tool, $this->store->path($source->storage_path), $work, $ext, $options, (string) $source->mime_type);
             $name = pathinfo($source->original_name, PATHINFO_FILENAME).($purpose === 'access' ? '-access' : '-preservation').'.'.$ext;
             $kept = $this->instantiations->keepDerived($source->instantiation, $purpose, $name, $output, $actor);
             $conversion->update(['status_id' => $this->concept('conversion-status', 'completed'), 'output_file_id' => $kept->id, 'output_size' => $kept->size_bytes,
@@ -128,9 +128,20 @@ class Conversions
     }
 
     /** Run the tool on the file, in the work folder; the file made, or an exception saying why not. */
-    private function run(string $tool, string $input, string $work, string $ext, array $options): string
+    private function run(string $tool, string $input, string $work, string $ext, array $options, string $mime = ''): string
     {
         $output = $work.'/output.'.$ext;
+        if ($tool === 'imagemagick') {
+            // ImageMagick reads the file as the raster format it was identified as, never as whatever its content claims.
+            ($coder = FileStore::coder($mime)) !== '' || throw new \RuntimeException(__('ImageMagick converts raster images only.'));
+            $input = $coder.$input;
+        }
+        if ($tool === 'libreoffice') {
+            // The run's own profile starts with settings that trust no document: no linked file fetched, no macro, no link
+            // updated, no formula recalculated on load (resources/libreoffice).
+            mkdir($work.'/profile/user', 0700, true);
+            copy(resource_path('libreoffice/registrymodifications.xcu'), $work.'/profile/user/registrymodifications.xcu');
+        }
         $pick = fn (string $key, array $allowed, string $default) => in_array($options[$key] ?? $default, $allowed, true) ? ($options[$key] ?? $default) : $default;
         $limits = ['-limit', 'memory', '512MiB', '-limit', 'map', '1GiB', '-limit', 'time', '600'];
         [$command, $timeout] = match ($tool) {

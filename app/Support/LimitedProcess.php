@@ -30,7 +30,11 @@ class LimitedProcess
             $command = ['sh', '-c', 'setsid '.$limit.' -- "$@" & c=$!; trap \'kill -KILL -- -$c 2>/dev/null; exit 143\' TERM INT HUP; wait $c', 'limited', ...$command];
         }
 
-        return new class($command, $cwd, ['OPENBLAS_NUM_THREADS' => '1', 'OMP_NUM_THREADS' => '1']) extends Process
+        // ImageMagick reads the Workspace's own policy beside the system's (resources/imagemagick/policy.xml): no address
+        // fetched, no file read by name from inside an image, no script-like format, whatever the distribution ships.
+        $env = ['OPENBLAS_NUM_THREADS' => '1', 'OMP_NUM_THREADS' => '1', ...($tool === 'imagemagick' ? ['MAGICK_CONFIGURE_PATH' => resource_path('imagemagick')] : [])];
+
+        return new class($command, $cwd, $env) extends Process
         {
             /**
              * Stopped (a timeout stops with SIGKILL, which no shell can catch), everything it started goes too: the

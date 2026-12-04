@@ -33,6 +33,12 @@ class SparqlController extends Controller
      */
     private const NAMES_GRAPHS = '/(?<![?$:\w-])(FROM|GRAPH)(?![\w:-])/i';
 
+    /**
+     * A query that asks another endpoint: SERVICE, which would have the triple store fetch any address the query names,
+     * inside this network too (adversarial tests, after the external audit of 8 November 2026). Read as NAMES_GRAPHS is.
+     */
+    private const CALLS_OUT = '/(?<![?$:\w-])SERVICE(?![\w:-])/i';
+
     public function query(Request $request): Response
     {
         if (! TripleStore::configured()) {
@@ -41,6 +47,9 @@ class SparqlController extends Controller
         $query = (string) ($request->input('query') ?? '');
         if ($query === '' || ! preg_match(self::QUERY, $query) || preg_match(self::UPDATE, $query)) {
             return response(__('Send a SPARQL query (SELECT, ASK, CONSTRUCT or DESCRIBE) as the query parameter; this endpoint answers queries only.'), 400, ['Content-Type' => 'text/plain; charset=utf-8']);
+        }
+        if (self::callsOut($query)) {
+            return response(__('This endpoint answers from its own data only; a query with SERVICE, which asks another endpoint, is not run.'), 400, ['Content-Type' => 'text/plain; charset=utf-8']);
         }
         $accept = (string) $request->header('Accept', 'application/sparql-results+json');
         $timeout = (int) config('workspace.sparql.timeout_seconds');
@@ -62,9 +71,18 @@ class SparqlController extends Controller
     /** Whether the query names its graphs itself (FROM or GRAPH as keywords), not counting IRIs, strings and comments. */
     public static function namesGraphs(string $query): bool
     {
-        $bare = preg_replace(['/<[^<>\s"]*>/', '/"(?:[^"\\\\]|\\\\.)*"/s', "/'(?:[^'\\\\]|\\\\.)*'/s", '/#[^\n]*/'], ' ', $query) ?? $query;
+        return (bool) preg_match(self::NAMES_GRAPHS, self::bare($query));
+    }
 
-        return (bool) preg_match(self::NAMES_GRAPHS, $bare);
+    public static function callsOut(string $query): bool
+    {
+        return (bool) preg_match(self::CALLS_OUT, self::bare($query));
+    }
+
+    /** The query with its IRIs, strings and comments taken out, so a keyword inside one of them is not read as one. */
+    private static function bare(string $query): string
+    {
+        return preg_replace(['/<[^<>\s"]*>/', '/"(?:[^"\\\\]|\\\\.)*"/s', "/'(?:[^'\\\\]|\\\\.)*'/s", '/#[^\n]*/'], ' ', $query) ?? $query;
     }
 
     public function config(): Response
