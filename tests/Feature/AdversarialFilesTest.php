@@ -263,10 +263,11 @@ class AdversarialFilesTest extends TestCase
         $image->newImage(20, 20, new ImagickPixel('#d8c9a3'));
         $image->setImageFormat('png');
         $image->writeImage($png);
-        foreach ([FileStore::coder('image/png').$png, 'label:Riverside'] as $input) {
-            $process = LimitedProcess::make('imagemagick', ['convert', $input, $out]);
+        // The label names its font as Watermark does: a machine with no default font (CI) cannot draw an unnamed one.
+        foreach ([[FileStore::coder('image/png').$png], ['-font', 'DejaVu-Sans-Bold', 'label:Riverside']] as $input) {
+            $process = LimitedProcess::make('imagemagick', ['convert', ...$input, $out]);
             $process->run();
-            $this->assertTrue($process->isSuccessful(), "$input: ".$process->getErrorOutput());
+            $this->assertTrue($process->isSuccessful(), implode(' ', $input).': '.$process->getErrorOutput());
             @unlink($out);
         }
     }
