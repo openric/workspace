@@ -139,7 +139,7 @@
         @endif
         @if($level >= 4)<form method="post" action="{{ route('research.projects.step', [$project, 'delete']) }}">@csrf<button type="submit">{{ __('Delete the project') }}</button></form>@endif
     @endif
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
     (function () {
         var since = null, el = document.getElementById('pj-presence'), url = @json(route('research.projects.poll', $project)), here = @json(__('Here now:'));
         function poll() {

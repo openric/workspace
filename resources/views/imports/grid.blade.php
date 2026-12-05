@@ -16,7 +16,7 @@
                 @else<input name="rows[{{ $n }}][{{ $c }}]" value="{{ $row[$c] ?? '' }}" aria-label="{{ $c }}" size="{{ $c === 'scopeAndContent' ? 30 : 14 }}">@endif</td>@endforeach
                 <td><button type="button" class="dup">{{ __('Duplicate') }}</button> <button type="button" class="del">{{ __('Delete') }}</button></td></tr>@endforeach</tbody></table>
         <p><button type="button" id="add">{{ __('Add a row') }}</button> <button type="submit">{{ __('Validate and save') }}</button></p></form>
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
     (() => {
         const body = document.querySelector('#grid tbody');
         const renumber = () => body.querySelectorAll('tr').forEach((tr, n) => tr.querySelectorAll('[name]').forEach(el => el.name = el.name.replace(/rows\[\d+\]/, `rows[${n}]`)));

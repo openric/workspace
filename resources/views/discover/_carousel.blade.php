@@ -49,7 +49,7 @@
         <button type="button" class="carousel-pause" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><span>{{ __('Pause') }}</span></button>
     </div>
 </section>
-<script>
+<script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
     // Heratio's carousel (ahg-heritage-manage landing.blade.php), kept as it was apart from the pause button and reduced motion.
     (function () {
         const carousel = document.querySelector('.collections-carousel');

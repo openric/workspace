@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
 
 class SparnaturalConfig
 {
-    public const SHAPES = 'shapes/openric-0.56.0';
+    public const SHAPES = 'shapes/openric-0.61.13';
 
     private const NS = ['sh' => 'http://www.w3.org/ns/shacl#', 'dash' => 'http://datashapes.org/dash#', 'volipi' => 'http://data.sparna.fr/ontologies/volipi#',
         'core' => 'http://data.sparna.fr/ontologies/sparnatural-config-core#', 'rico' => 'https://www.ica.org/standards/RiC/ontology#', 'openricx' => 'https://openric.org/ns/ext/v1#'];

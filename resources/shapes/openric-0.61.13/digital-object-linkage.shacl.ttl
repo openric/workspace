@@ -30,12 +30,14 @@
     sh:targetClass rico:Instantiation ;
     sh:name "Instantiation (Digital / Physical Carrier) Validation" ;
 
+    # A title, as rico:title or as rico:name, the wider property RiC-O 1.1 makes rico:title a sub-property of
+    # (29 Nov 2026: valid RiC-O written with rico:name only was refused). Servers SHOULD use rico:title.
     sh:property [
-        sh:path rico:title ;
+        sh:path [ sh:alternativePath ( rico:title rico:name ) ] ;
         sh:minCount 1 ;
         sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) ;
         sh:minLength 1 ;
-        sh:message "Instantiation must have a title"
+        sh:message "Instantiation must have a title (rico:title, or rico:name)"
     ] ;
 
     sh:property [
@@ -69,12 +71,14 @@
 
     sh:property [
         sh:path rico:history ;
+        sh:minCount 1 ;
         sh:severity sh:Info ;
         sh:message "Function should have a history describing its origin and evolution"
     ] ;
 
     sh:property [
-        sh:path rico:classification ;
+        sh:path rico:hasActivityType ;
+        sh:minCount 1 ;
         sh:severity sh:Info ;
-        sh:message "Function should have a classification (ISDF §5.2)"
+        sh:message "Function should have a classification (ISDF 5.1.5), as rico:hasActivityType; rico:classification applies only to a Record Resource and is deprecated here from v0.61.0"
     ] .

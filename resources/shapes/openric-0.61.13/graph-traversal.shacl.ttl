@@ -36,15 +36,16 @@
 # Type-check shapes (property-shape style — moderately cheap)
 # ----------------------------------------------------------------------------
 
+# Records and record sets only: a place's parent is a place, by rico:isOrWasPartOf (Authority and Context 3.2).
 :RelationConsistencyShape a sh:NodeShape ;
-    sh:targetSubjectsOf rico:isOrWasPartOf ;
+    sh:targetClass rico:Record, rico:RecordSet ;
     sh:name "Hierarchy Consistency" ;
 
     sh:property [
-        sh:path rico:isOrWasPartOf ;
+        sh:path [ sh:alternativePath ( rico:isOrWasIncludedIn rico:isOrWasPartOf ) ] ;
         sh:class rico:RecordSet ;
         sh:severity sh:Warning ;
-        sh:message "Parent (isOrWasPartOf target) should be a RecordSet"
+        sh:message "Parent (rico:isOrWasIncludedIn target) should be a RecordSet"
     ] .
 
 
@@ -58,6 +59,9 @@
             [ sh:class rico:Person ]
             [ sh:class rico:CorporateBody ]
             [ sh:class rico:Family ]
+            [ sh:class rico:Group ]
+            [ sh:class rico:Position ]
+            [ sh:class rico:Mechanism ]
         ) ;
         sh:message "Creator must be a Person, CorporateBody, or Family"
     ] .
@@ -70,10 +74,11 @@
 :InstantiationLinkedFromRecordShape a sh:NodeShape ;
     sh:targetClass rico:Instantiation ;
     sh:name "Instantiation-Record Link Check" ;
+    sh:severity sh:Warning ;
     sh:sparql [
         sh:message "Instantiation should be linked from a Record via rico:hasOrHadInstantiation" ;
-        sh:severity sh:Warning ;
         sh:select """
+            PREFIX rico: <https://www.ica.org/standards/RiC/ontology#>
             SELECT $this WHERE {
                 $this a rico:Instantiation .
                 FILTER NOT EXISTS {
@@ -87,13 +92,18 @@
 :OrphanedRecordShape a sh:NodeShape ;
     sh:targetClass rico:Record ;
     sh:name "Orphaned Record Detection" ;
+    sh:severity sh:Warning ;
     sh:sparql [
         sh:message "Record has no parent and is not a top-level fonds" ;
-        sh:severity sh:Warning ;
         sh:select """
+            PREFIX rico: <https://www.ica.org/standards/RiC/ontology#>
             SELECT $this WHERE {
                 $this a rico:Record .
-                FILTER NOT EXISTS { $this rico:isOrWasPartOf ?parent }
+                FILTER NOT EXISTS {
+                    { $this rico:isOrWasIncludedIn ?parent } UNION
+                    { ?parent rico:includesOrIncluded $this } UNION
+                    { $this rico:isOrWasPartOf ?parent }
+                }
             }
         """
     ] .
@@ -102,20 +112,22 @@
 :UnlinkedAgentShape a sh:NodeShape ;
     sh:targetClass rico:Person, rico:CorporateBody, rico:Family ;
     sh:name "Unlinked Agent Detection" ;
+    sh:severity sh:Info ;
     sh:sparql [
         sh:message "Agent is not linked to any records or activities" ;
-        sh:severity sh:Info ;
         sh:select """
+            PREFIX rico: <https://www.ica.org/standards/RiC/ontology#>
             SELECT $this WHERE {
                 { $this a rico:Person } UNION
                 { $this a rico:CorporateBody } UNION
                 { $this a rico:Family }
+                # Linked by any RiC-O property, either way, to a record resource, an instantiation or an
+                # activity: as holder, performer or subject too (openric/spec#76).
                 FILTER NOT EXISTS {
-                    { ?record rico:hasCreator $this }
-                    UNION
-                    { ?record rico:hasAccumulator $this }
-                    UNION
-                    { ?activity rico:hasOrHadParticipant $this }
+                    { ?x ?p $this } UNION { $this ?p ?x }
+                    FILTER (STRSTARTS(STR(?p), "https://www.ica.org/standards/RiC/ontology#"))
+                    { ?x a rico:RecordSet } UNION { ?x a rico:Record } UNION { ?x a rico:RecordPart }
+                    UNION { ?x a rico:Instantiation } UNION { ?x a rico:Activity }
                 }
             }
         """
@@ -125,10 +137,11 @@
 :DuplicateIdentifierShape a sh:NodeShape ;
     sh:targetClass rico:RecordSet, rico:Record ;
     sh:name "Duplicate Identifier Detection" ;
+    sh:severity sh:Warning ;
     sh:sparql [
         sh:message "Multiple records share the same identifier" ;
-        sh:severity sh:Warning ;
         sh:select """
+            PREFIX rico: <https://www.ica.org/standards/RiC/ontology#>
             SELECT $this WHERE {
                 $this rico:identifier ?id .
                 ?other rico:identifier ?id .

@@ -58,7 +58,7 @@
         @empty<p>{{ __('No annotation yet.') }}</p>@endforelse
     </section>
     @if($canvases)
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
     (function () {
         var select = document.getElementById('st-canvas'), img = document.getElementById('st-image'), stage = document.getElementById('st-stage'), box = document.getElementById('st-box');
         var canvasField = document.getElementById('an-canvas'), selType = document.getElementById('an-sel'), selValue = document.getElementById('an-selv'), start = null;

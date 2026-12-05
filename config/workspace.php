@@ -8,7 +8,7 @@ return [
 
     // The OpenRiC specification release this build implements (ADR 0003, rule 1;
     // conformance/README.md). Raised only together with the conformance matrix.
-    'openric_spec_version' => '0.61.0',
+    'openric_spec_version' => '0.61.13',
 
     // Ed25519 key that signs every audit row (ADR 0004). Kept outside git and the
     // database, readable only by the application; back it up with the database.
@@ -299,6 +299,8 @@ return [
 
     // Webhooks (roadmap phase 22c) post only to hosts that resolve to public addresses; tests, which post to fake hosts, switch the look-up off.
     'webhooks_check_hosts' => (bool) env('WORKSPACE_WEBHOOKS_CHECK_HOSTS', true),
+    // Where security.txt sends a finder: the institution's own mailto: or https: address (audit of 4 December 2026).
+    'security_contact' => env('WORKSPACE_SECURITY_CONTACT') ?: 'https://github.com/openric/workspace/security/advisories/new',
 
     // The OAI-PMH adminEmail when no repository gives a contact email (Export-Only).
     'oai_admin_email' => env('WORKSPACE_OAI_ADMIN_EMAIL'),

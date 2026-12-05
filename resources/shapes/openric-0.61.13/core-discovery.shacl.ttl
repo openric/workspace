@@ -37,13 +37,19 @@
     sh:name "RecordSet Validation" ;
     sh:description "Validates RecordSet entities (fonds, series, files)" ;
 
+    # A title, as rico:title or as rico:name, the wider property RiC-O 1.1 makes rico:title a sub-property of
+    # (29 Nov 2026: valid RiC-O written with rico:name only was refused). Servers SHOULD use rico:title.
     sh:property [
-        sh:path rico:title ;
+        sh:path [ sh:alternativePath ( rico:title rico:name ) ] ;
         sh:minCount 1 ;
-        sh:maxCount 1 ;
         sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) ;
         sh:minLength 1 ;
-        sh:message "RecordSet must have exactly one non-empty title"
+        sh:message "RecordSet must have a non-empty title (rico:title, or rico:name)"
+    ] ;
+    sh:property [
+        sh:path rico:title ;
+        sh:maxCount 1 ;
+        sh:message "RecordSet must have at most one rico:title"
     ] ;
 
     sh:property [
@@ -63,7 +69,7 @@
     ] ;
 
     sh:property [
-        sh:path rico:isOrWasPartOf ;
+        sh:path [ sh:alternativePath ( rico:isOrWasIncludedIn rico:isOrWasPartOf ) ] ;
         sh:class rico:RecordSet ;
         sh:severity sh:Info ;
         sh:message "Parent should be a RecordSet"
@@ -82,19 +88,23 @@
     sh:name "Record Validation" ;
     sh:description "Validates Record entities (items)" ;
 
+    # A title, as rico:title or as rico:name, the wider property RiC-O 1.1 makes rico:title a sub-property of
+    # (29 Nov 2026: valid RiC-O written with rico:name only was refused). Servers SHOULD use rico:title.
     sh:property [
-        sh:path rico:title ;
+        sh:path [ sh:alternativePath ( rico:title rico:name ) ] ;
         sh:minCount 1 ;
         sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) ;
         sh:minLength 1 ;
-        sh:message "Record must have a title"
+        sh:message "Record must have a title (rico:title, or rico:name)"
     ] ;
 
+    # The parent as the mapping gives it (rico:isOrWasIncludedIn, or rico:includesOrIncluded from the parent's
+    # side); rico:isOrWasPartOf is still counted until it is deprecated (openric/spec#79).
     sh:property [
-        sh:path rico:isOrWasPartOf ;
+        sh:path [ sh:alternativePath ( rico:isOrWasIncludedIn [ sh:inversePath rico:includesOrIncluded ] rico:isOrWasPartOf ) ] ;
         sh:minCount 1 ;
         sh:severity sh:Warning ;
-        sh:message "Record should be part of a RecordSet"
+        sh:message "Record should be included in a RecordSet"
     ] .
 
 
@@ -170,24 +180,30 @@
 # recommendations on top.
 
 :RepositoryShape a sh:NodeShape ;
-    sh:targetSubjectsOf rico:hasOrHadHolder ;
+    # The holder: the object of rico:hasOrHadHolder, or the subject of its inverse rico:isOrWasHolderOf. It had targeted the
+    # subjects of rico:hasOrHadHolder, which are records (4 Dec 2026, openric/spec#80).
+    sh:targetObjectsOf rico:hasOrHadHolder ;
+    sh:targetSubjectsOf rico:isOrWasHolderOf ;
     sh:name "Repository (ISDIAH) Recommendations" ;
-    sh:description "Custodial institutions that hold records. Applied to any subject of isOrHasCurrentCustodian." ;
+    sh:description "Custodial institutions that hold records: any object of rico:hasOrHadHolder or subject of rico:isOrWasHolderOf." ;
 
     sh:property [
         sh:path rico:identifier ;
+        sh:minCount 1 ;
         sh:severity sh:Warning ;
         sh:message "Repository should have an identifier (institution code)"
     ] ;
 
     sh:property [
         sh:path rico:history ;
+        sh:minCount 1 ;
         sh:severity sh:Info ;
         sh:message "Repository should describe its history / founding context"
     ] ;
 
     sh:property [
         sh:path rico:hasOrHadLocation ;
+        sh:minCount 1 ;
         sh:severity sh:Info ;
         sh:message "Repository should link to at least one Place"
     ] ;

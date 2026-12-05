@@ -3,7 +3,8 @@
 // OpenRiC Workspace - the public SPARQL endpoint over the published RiC-O and the graph explorer on it (roadmap phase
 // 16e, ADR 0023): /sparql forwards a query, and only a query (SELECT, ASK, CONSTRUCT or DESCRIBE), to the Workspace's
 // Fuseki dataset, within a time limit, CORS-open; /sparnatural/config.ttl is Sparnatural's configuration made from the
-// OpenRiC shapes and the relation types; /discover/explore is Sparnatural (sparna-git/Sparnatural 14.0.0, LGPL-3.0),
+// OpenRiC shapes and the relation types; /api/ric/v1/sparql is the same endpoint where the SPARQL Access profile puts it, with
+// its dataset description at /api/ric/v1/sparql/info; /discover/explore is Sparnatural (sparna-git/Sparnatural 14.0.0, LGPL-3.0),
 // the visual query builder FranceArchives and the Archives nationales use over RiC-O, so a visitor explores the graph
 // without writing SPARQL. The store holds only what is published, so nothing here shows a draft.
 // Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems
@@ -14,6 +15,7 @@ namespace App\Http\Controllers;
 use App\Federation\SparnaturalConfig;
 use App\Federation\TripleStore;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -83,6 +85,41 @@ class SparqlController extends Controller
     private static function bare(string $query): string
     {
         return preg_replace(['/<[^<>\s"]*>/', '/"(?:[^"\\\\]|\\\\.)*"/s', "/'(?:[^'\\\\]|\\\\.)*'/s", '/#[^\n]*/'], ' ', $query) ?? $query;
+    }
+
+    /**
+     * The dataset description of the SPARQL Access profile (spec 4.3): a void:Dataset naming the endpoint, its triple count
+     * (counted at most every ten minutes) and the vocabularies the published RiC-O uses. No licence is stated: each
+     * institution's records carry their own (audit of 4 December 2026).
+     */
+    public function info(Request $request): Response
+    {
+        if (! TripleStore::configured()) {
+            return response(__('No SPARQL endpoint is set up on this installation.'), 503, ['Content-Type' => 'text/plain; charset=utf-8']);
+        }
+        $endpoint = route('api.sparql');
+        $triples = Cache::remember('sparql-info-triples', now()->addMinutes(10), function (): ?int {
+            try {
+                $answer = Http::timeout(30)->withHeaders(['Accept' => 'application/sparql-results+json'])->asForm()
+                    ->post(TripleStore::dataset().'/query', ['query' => 'SELECT (COUNT(*) AS ?n) WHERE { ?s ?p ?o }', 'default-graph-uri' => TripleStore::UNION_GRAPH]);
+
+                return $answer->successful() ? (int) ($answer->json('results.bindings.0.n.value') ?? 0) : null;
+            } catch (Throwable) {
+                return null;
+            }
+        });
+        $institution = $request->attributes->get('institution');
+
+        return response()->json(array_filter([
+            '@context' => ['void' => 'http://rdfs.org/ns/void#', 'dcterms' => 'http://purl.org/dc/terms/', 'rico' => 'https://www.ica.org/standards/RiC/ontology#',
+                'openricx' => 'https://openric.org/ns/ext/v1#', 'skos' => 'http://www.w3.org/2004/02/skos/core#'],
+            '@id' => $endpoint,
+            '@type' => 'void:Dataset',
+            'dcterms:title' => trim(($institution?->name ?? config('app.name')).' '.__('RiC-O dataset')),
+            'void:sparqlEndpoint' => ['@id' => $endpoint],
+            'void:triples' => $triples,
+            'void:vocabulary' => [['@id' => 'https://www.ica.org/standards/RiC/ontology#'], ['@id' => 'https://openric.org/ns/ext/v1#'], ['@id' => 'http://www.w3.org/2004/02/skos/core#']],
+        ], fn ($v) => $v !== null), 200, ['Content-Type' => 'application/ld+json', 'Access-Control-Allow-Origin' => '*', 'Cache-Control' => 'public, max-age=600']);
     }
 
     public function config(): Response

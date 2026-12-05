@@ -146,7 +146,9 @@ class GraphQl
             if ($this->accept('{')) {
                 while (! $this->accept('}')) {
                     [$a, $f] = $this->aliased();
-                    $this->peek('{') && throw new InvalidArgumentException("\"$f\" is a scalar; it takes no selection.");
+                    $this->peek('{') && throw new InvalidArgumentException(str_starts_with($field, '__')
+                        ? 'Standard introspection (nested selections under __schema or __type) is not offered, so GraphiQL and code generators cannot read the schema from here. Ask for { __schema } with no selection: it lists each root field, its arguments and the fields it may select.'
+                        : "\"$f\" is a scalar; it takes no selection.");
                     $a === $f ? $selection[] = $f : $selection[$a] = $f;
                 }
             }

@@ -30,6 +30,7 @@ use App\Http\Controllers\ClearanceController;
 use App\Http\Controllers\ClipboardController;
 use App\Http\Controllers\CommunityLabelController;
 use App\Http\Controllers\ConceptController;
+use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\CustomFieldController;
 use App\Http\Controllers\DateController;
 use App\Http\Controllers\DeletionController;
@@ -209,6 +210,10 @@ Route::get('/', HomeController::class)->middleware(['web', 'active'])->name('hom
 // Sitemaps, robots.txt naming them, and an Atom feed of what was published last (roadmap phase 22c).
 // Prometheus text for a monitor that sends the operator's token (roadmap phase 12a); not served without one.
 Route::get('/metrics', [OperationsController::class, 'metrics'])->middleware('throttle:120,1')->name('metrics');
+// What the report-only Content-Security-Policy would have blocked, logged (audit of 4 December 2026).
+// Where to report a security problem (RFC 9116); answers on any host, with or without an institution.
+Route::get('/.well-known/security.txt', [PublishingController::class, 'securityTxt'])->middleware('throttle:120,1')->name('security-txt');
+Route::post('/csp-report', CspReportController::class)->withoutMiddleware(PreventRequestForgery::class)->middleware('throttle:30,1')->name('csp-report');
 
 Route::middleware([ServeDiscovery::class, 'throttle:120,1'])->group(function () {
     Route::get('/robots.txt', [PublishingController::class, 'robots'])->name('robots');
@@ -233,6 +238,9 @@ Route::middleware([ServeDiscovery::class, 'throttle:120,1'])->group(function () 
     Route::get('/discover/union', [FederationController::class, 'unionSearch'])->name('discover.union');
     // The public SPARQL endpoint over the published RiC-O, Sparnatural's configuration and the graph explorer (phase 16e).
     Route::match(['get', 'post'], '/sparql', [SparqlController::class, 'query'])->name('sparql');
+    // The same endpoint where the SPARQL Access profile puts it, and its dataset description (audit of 4 December 2026).
+    Route::match(['get', 'post'], '/api/ric/v1/sparql', [SparqlController::class, 'query'])->name('api.sparql');
+    Route::get('/api/ric/v1/sparql/info', [SparqlController::class, 'info'])->name('api.sparql.info');
     Route::get('/sparnatural/config.ttl', [SparqlController::class, 'config'])->name('sparnatural.config');
     Route::get('/discover/explore', [SparqlController::class, 'explore'])->name('discover.explore');
     // ResourceSync (ANSI/NISO Z39.99), after Heratio's ahg-resourcesync (phase 16e).

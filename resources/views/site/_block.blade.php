@@ -66,7 +66,7 @@
                 <link rel="stylesheet" href="{{ asset('vendor/leaflet/1.9.4/leaflet.min.css') }}">
                 <div id="map-{{ $block->id }}" style="height: {{ max(150, min(1200, (int) $c['height'])) }}px; border: 1px solid var(--line); border-radius: var(--radius)"></div>
                 <script src="{{ asset('vendor/leaflet/1.9.4/leaflet.min.js') }}"></script>
-                <script>
+                <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
                     (function () {
                         const places = @json($data);
                         const map = L.map(@json('map-'.$block->id)).setView([places[0].latitude, places[0].longitude], {{ max(1, min(18, (int) $c['zoom'])) }});

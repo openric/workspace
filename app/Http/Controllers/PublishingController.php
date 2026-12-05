@@ -23,6 +23,19 @@ class PublishingController extends Controller
         return response("User-agent: *\nDisallow:\nSitemap: ".route('sitemap')."\n", 200, ['Content-Type' => 'text/plain; charset=utf-8']);
     }
 
+    /**
+     * RFC 9116 security.txt (audit of 4 December 2026): where to report a security problem with this installation.
+     * The contact is the institution's own (WORKSPACE_SECURITY_CONTACT, a mailto: or https: address), else the Workspace
+     * project's private advisory form; Expires is always a year ahead, so the file never goes stale.
+     */
+    public function securityTxt(): Response
+    {
+        $lines = ['Contact: '.config('workspace.security_contact'), 'Expires: '.now()->addYear()->startOfDay()->toIso8601ZuluString(),
+            'Preferred-Languages: en, af', 'Canonical: '.route('security-txt'), 'Policy: https://github.com/openric/workspace/blob/main/SECURITY.md'];
+
+        return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=utf-8', 'Cache-Control' => 'public, max-age=86400']);
+    }
+
     /** The sitemap index: one sitemap for each kind with a public page. */
     public function index(): Response
     {

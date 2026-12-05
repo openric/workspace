@@ -24,6 +24,7 @@
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 @prefix rico: <https://www.ica.org/standards/RiC/ontology#> .
 @prefix openricx: <https://openric.org/ns/ext/v1#> .
+@prefix openric:  <https://openric.org/ns/v1#> .
 @prefix :     <https://openric.org/shapes#> .
 
 
@@ -51,18 +52,21 @@
     # profile: graph-traversal).
     sh:property [
         sh:path rico:resultsOrResultedIn ;
+        sh:minCount 1 ;
         sh:severity sh:Warning ;
         sh:message "Production should result in at least one record"
     ] ;
 
     sh:property [
         sh:path rico:hasOrHadParticipant ;
+        sh:minCount 1 ;
         sh:severity sh:Warning ;
         sh:message "Production should have at least one participant (creator)"
     ] ;
 
     sh:property [
         sh:path rico:isAssociatedWithDate ;
+        sh:minCount 1 ;
         sh:severity sh:Warning ;
         sh:message "Production should have an associated date"
     ] .
@@ -84,6 +88,7 @@
 
     sh:property [
         sh:path rico:resultsOrResultedIn ;
+        sh:minCount 1 ;
         sh:severity sh:Warning ;
         sh:message "Accumulation should result in at least one record"
     ] .
@@ -141,27 +146,28 @@
     sh:targetClass rico:Rule ;
     sh:name "Rule (Mandate / Legislation / Policy) Validation" ;
 
+    # A title, as rico:title or as rico:name, the wider property RiC-O 1.1 makes rico:title a sub-property of
+    # (29 Nov 2026: valid RiC-O written with rico:name only was refused). Servers SHOULD use rico:title.
+    # A rule with only a title is valid RiC-O: a missing rule type is a Warning below, never a Violation (4 Dec 2026, openric/spec#80;
+    # this shape had required a descriptive note or a rule type).
     sh:property [
-        sh:path rico:title ;
+        sh:path [ sh:alternativePath ( rico:title rico:name ) ] ;
         sh:minCount 1 ;
         sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) ;
         sh:minLength 1 ;
-        sh:message "Rule must have a title"
+        sh:message "Rule must have a title (rico:title, or rico:name)"
     ] ;
 
     sh:property [
         sh:path rico:hasOrHadRuleType ;
+        sh:minCount 1 ;
         sh:severity sh:Warning ;
         sh:message "Rule should have a rule type"
     ] ;
 
     sh:property [
-        sh:path openricx:jurisdiction ;
+        sh:path openric:jurisdiction ;
+        sh:minCount 1 ;
         sh:severity sh:Info ;
-        sh:message "Rule should specify the jurisdiction it applies to"
-    ] ;
-
-    sh:or (
-        [ sh:property [ sh:path openricx:descriptiveNote ; sh:minCount 1 ] ]
-        [ sh:property [ sh:path rico:hasOrHadRuleType ; sh:minCount 1 ] ]
-    ) .
+        sh:message "Rule should specify the jurisdiction it applies to (openric:jurisdiction, as rule.schema.json has it; openricx:jurisdiction is deprecated, openric/spec#71)"
+    ] .

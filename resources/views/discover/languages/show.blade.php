@@ -32,7 +32,7 @@
     </details>
     @if($translatable)
     <p class="meta">{{ __($mtLabel) }}</p>
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         document.querySelectorAll('button.mt').forEach(b => b.addEventListener('click', async () => {
             const out = b.nextElementSibling; out.textContent = ' ...';
             const r = await fetch(@json(route('discover.languages.translate', $code)), {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json'},

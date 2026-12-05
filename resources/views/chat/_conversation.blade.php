@@ -43,5 +43,5 @@
 <form method="post" action="{{ route($ask.'.restart') }}" style="margin-top: .5rem">@csrf<button type="submit">{{ __('Start a new conversation') }}</button></form>
 @if(session('asked'))
     {{-- After a question, the focus moves to the answer, so a screen reader reads it next. --}}
-    <script>document.getElementById('latest')?.focus();</script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">document.getElementById('latest')?.focus();</script>
 @endif

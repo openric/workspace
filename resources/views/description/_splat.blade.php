@@ -6,9 +6,9 @@
 </div>
 <p class="meta" style="margin-top: .25rem">{{ __('A Gaussian splat: drag to turn the scene, scroll to zoom.') }}</p>
 @once
-    <script type="importmap">{"imports": {"three": @json(asset('vendor/three/0.160.0/three.module.js'))}}</script>
+    <script type="importmap" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">{"imports": {"three": @json(asset('vendor/three/0.160.0/three.module.js'))}}</script>
 @endonce
-<script type="module">
+<script type="module" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
     import * as GaussianSplats3D from @json(asset('vendor/gaussian-splats-3d/0.4.7/gaussian-splats-3d.module.js'));
     const box = document.getElementById(@json($splatId));
     const viewer = new GaussianSplats3D.Viewer({rootElement: box, cameraUp: [0, -1, 0], initialCameraPosition: [0, 0, 5], initialCameraLookAt: [0, 0, 0], sharedMemoryForWorkers: false});

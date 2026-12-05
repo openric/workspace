@@ -7304,5 +7304,6 @@
     "Give a public http or https address.": "Gee 'n openbare http- of https-adres.",
     "A job works only on its own institution's objects.": "'n Taak werk slegs op sy eie instelling se objekte.",
     "This endpoint answers from its own data only; a query with SERVICE, which asks another endpoint, is not run.": "Hierdie eindpunt antwoord slegs uit sy eie data; 'n navraag met SERVICE, wat 'n ander eindpunt vra, word nie uitgevoer nie.",
-    "ImageMagick converts raster images only.": "ImageMagick skakel slegs rasterbeelde om."
+    "ImageMagick converts raster images only.": "ImageMagick skakel slegs rasterbeelde om.",
+    "RiC-O dataset": "RiC-O-datastel"
 }

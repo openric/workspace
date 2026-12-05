@@ -68,6 +68,10 @@ class SparqlAndResourceSyncTest extends TestCase
                     return Http::response(['results' => ['bindings' => array_map(fn ($l) => array_map(fn ($v) => ['type' => 'uri', 'value' => 'https://www.ica.org/standards/RiC/ontology#'.$v],
                         array_combine(['a', 'p', 'b'], $l)), $this->linked)]], 200, ['Content-Type' => 'application/sparql-results+json']);
                 }
+                if (str_contains((string) ($request->data()['query'] ?? ''), 'COUNT(*) AS ?n')) {
+                    return Http::response(['head' => ['vars' => ['n']], 'results' => ['bindings' => [['n' => ['type' => 'literal', 'value' => '4242']]]]], 200,
+                        ['Content-Type' => 'application/sparql-results+json']);
+                }
                 $this->sent[] = ['QUERY', (string) ($request->data()['query'] ?? ''), $request->data()['default-graph-uri'] ?? null];
 
                 return Http::response(['head' => ['vars' => ['g']], 'results' => ['bindings' => array_map(fn ($g) => ['g' => ['type' => 'uri', 'value' => $g]], $this->held)]], 200,
@@ -152,6 +156,26 @@ class SparqlAndResourceSyncTest extends TestCase
         $this->assertStringContainsString('3 May 1902', $this->stored[$letter->iri]);
         unset($this->stored[$holder->iri]);
         $this->assertSame([$holder->iri], $sync());
+    }
+
+    public function test_the_endpoint_is_also_where_the_sparql_access_profile_puts_it_with_its_dataset_description(): void
+    {
+        $this->held = ['https://riverside.example.org/record/one'];
+        $this->post('/api/ric/v1/sparql', ['query' => 'SELECT ?g WHERE { GRAPH ?g { ?s ?p ?o } }'])
+            ->assertOk()->assertJsonPath('results.bindings.0.g.value', 'https://riverside.example.org/record/one');
+        $this->get('/api/ric/v1/sparql?query='.rawurlencode('ASK { ?s ?p ?o }'))->assertOk();
+        $this->post('/api/ric/v1/sparql', ['query' => 'DELETE WHERE { ?s ?p ?o }'])->assertStatus(400);
+        $this->get('/api/ric/v1/sparql?query='.rawurlencode('SELECT * WHERE { SERVICE <http://127.0.0.1:1/> { ?s ?p ?o } }'))->assertStatus(400);
+
+        $info = $this->get('/api/ric/v1/sparql/info')->assertOk()->assertHeader('Content-Type', 'application/ld+json')->json();
+        $this->assertSame('void:Dataset', $info['@type']);
+        $this->assertSame(route('api.sparql'), $info['@id']);
+        $this->assertSame(route('api.sparql'), $info['void:sparqlEndpoint']['@id']);
+        $this->assertSame(4242, $info['void:triples']);
+        $this->assertContains(['@id' => 'https://www.ica.org/standards/RiC/ontology#'], $info['void:vocabulary']);
+        $this->assertArrayNotHasKey('dcterms:license', $info, 'no licence is claimed for every institution\'s records');
+        config(['workspace.sparql.url' => '']);
+        $this->get('/api/ric/v1/sparql/info')->assertStatus(503);
     }
 
     public function test_the_endpoint_forwards_a_query_and_refuses_an_update(): void

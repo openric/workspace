@@ -1,7 +1,7 @@
 {{-- OpenRiC Workspace - the styles every page shares, signed in or public. Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems. SPDX-License-Identifier: AGPL-3.0-or-later --}}
 {{-- The look of openric.org, reused: its shared shell (public/vendor/openric/shell-v1.css, a copy of openric.org/assets/shell/v1.css: tokens and the RiC entity colours) and the base styles of its site layout (_layouts/default.html in openric-spec), served from the Workspace with its fonts so no page calls a third party. The shell's header and contact button are not used: these are the institution's pages. --}}
     {{-- The theme: the reader's choice in the footer (Automatic, Light, Dark), kept in this browser; Automatic follows the device. Set before the page draws, so it never flashes the other theme. ponytail: without JavaScript the page is light; a no-script dark page would need each dark rule twice. --}}
-    <script>(function () { var choice = "auto", dark = window.matchMedia("(prefers-color-scheme: dark)"); try { choice = localStorage.getItem("workspace-theme") || "auto"; } catch (e) {} function apply() { document.documentElement.setAttribute("data-theme", choice === "auto" ? (dark.matches ? "dark" : "light") : choice); } apply(); dark.addEventListener("change", apply); window.workspaceTheme = function (value) { if (value) { choice = value; try { localStorage.setItem("workspace-theme", value); } catch (e) {} apply(); } return choice; }; })();</script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">(function () { var choice = "auto", dark = window.matchMedia("(prefers-color-scheme: dark)"); try { choice = localStorage.getItem("workspace-theme") || "auto"; } catch (e) {} function apply() { document.documentElement.setAttribute("data-theme", choice === "auto" ? (dark.matches ? "dark" : "light") : choice); } apply(); dark.addEventListener("change", apply); window.workspaceTheme = function (value) { if (value) { choice = value; try { localStorage.setItem("workspace-theme", value); } catch (e) {} apply(); } return choice; }; })();</script>
     <link rel="stylesheet" href="{{ asset('vendor/openric/shell-v1.css') }}">
     <style>
         @font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("{{ asset('vendor/openric/fonts/inter-latin-400-normal.woff2') }}") format("woff2"); }
@@ -325,7 +325,9 @@
         header.public-band .icon-button:hover { background: rgba(255, 255, 255, .14); color: #ffffff; }
         header.public-band .account-tools .user-menu summary { background: #ffffff; color: var(--band, #0f3e75); }
         header.public-band .user-menu ul a, header.public-band .user-menu li.sign-out button { color: var(--ink); }
-        header.public-band select { background: rgba(255, 255, 255, .95); }
+        /* Light in either theme: the band is the institution's colour, and dark mode's light ink on this white was unreadable. */
+        header.public-band select { background: #ffffff; color: #0f172a; color-scheme: light; }
+        header.public-band select option { background: #ffffff; color: #0f172a; }
 
         /* The footer of every page: the institution, its pages and the open data, in columns that stack on a phone. */
         footer.site-footer { margin-top: 3rem; background: var(--surface); border-top: 1px solid var(--line); color: var(--muted-2); font-size: .94rem; }
@@ -349,4 +351,4 @@
         .ric-switch { display: inline-flex; align-items: center; gap: .45rem; margin: 0; font-size: .85rem; font-weight: 500; color: var(--muted-2); cursor: pointer; }
         .ric-switch input { width: 1.1rem; height: 1.1rem; margin: 0; }
     </style>
-    <script>try { if (localStorage.getItem('openric.showRic') === '1') document.documentElement.classList.add('show-ric'); } catch (e) {}</script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">try { if (localStorage.getItem('openric.showRic') === '1') document.documentElement.classList.add('show-ric'); } catch (e) {}</script>

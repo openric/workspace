@@ -34,7 +34,7 @@
                 <option value="dark">{{ __('Dark') }}</option>
             </select>
         </div>
-        <script>(function () { var s = document.getElementById("workspace-theme"); if (s && window.workspaceTheme) { s.value = window.workspaceTheme(); s.parentNode.hidden = false; } })();</script>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">(function () { var s = document.getElementById("workspace-theme"); if (s && window.workspaceTheme) { s.value = window.workspaceTheme(); s.parentNode.hidden = false; } })();</script>
     </div>
     <p class="site-footer-base">{!! __('Described in RiC (Records in Contexts). The data is open through the :api and :oai.', ['api' => '<a href="'.e(route('api.service')).'">'.e(__('OpenRiC API')).'</a>', 'oai' => '<a href="'.e(route('api.oai')).'?verb=Identify">OAI-PMH</a>']) !!}</p>
 </footer>

@@ -86,7 +86,7 @@
 @once
     <style>.model3d .d-none{display:none!important}.model3d .d-flex{display:flex!important}.model3d-hotspots{margin:.5rem 0}.model3d .active{outline:2px solid #E1B34F}</style>
     {{-- The decoders for compressed models come from the Workspace too, not from gstatic.com; set before model-viewer loads. --}}
-    <script>self.ModelViewerElement = {dracoDecoderLocation: @json(asset('vendor/model-viewer/draco').'/'), ktx2TranscoderLocation: @json(asset('vendor/model-viewer/basis').'/')};</script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">self.ModelViewerElement = {dracoDecoderLocation: @json(asset('vendor/model-viewer/draco').'/'), ktx2TranscoderLocation: @json(asset('vendor/model-viewer/basis').'/')};</script>
     <script type="module" src="{{ asset('vendor/model-viewer/model-viewer.min.js') }}"></script>
     <script src="{{ asset('vendor/openric/model3d/tools.js') }}" defer></script>
     <script src="{{ asset('vendor/openric/model3d/measure.js') }}" defer></script>

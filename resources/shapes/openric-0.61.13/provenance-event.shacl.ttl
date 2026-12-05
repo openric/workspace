@@ -106,6 +106,7 @@
 
     sh:property [
         sh:path rico:hasOrHadParticipant ;
+        sh:minCount 1 ;
         sh:severity sh:Warning ;
         sh:message "Accumulation-typed rico:Activity SHOULD name the accumulating agent via rico:hasOrHadParticipant"
     ] .
@@ -124,6 +125,7 @@
 
     sh:property [
         sh:path rico:hasActivityType ;
+        sh:minCount 1 ;
         sh:severity sh:Warning ;
         sh:message "rico:Activity SHOULD carry an activity type so consumers can dispatch on custody / publication / reproduction etc."
     ] .
@@ -144,16 +146,19 @@
             [ sh:class rico:Person ]
             [ sh:class rico:CorporateBody ]
             [ sh:class rico:Family ]
+            [ sh:class rico:Group ]
+            [ sh:class rico:Position ]
+            [ sh:class rico:Mechanism ]
             [ sh:class rico:Agent ]
         ) ;
-        sh:message "rico:hasOrHadParticipant target MUST be a Person, CorporateBody, Family, or Agent"
+        sh:message "rico:hasOrHadParticipant target MUST be a Person, CorporateBody, Family, Group, Position, Mechanism or Agent (each RiC-O 1.1 agent class is listed, so the check does not depend on the class hierarchy being loaded)"
     ] .
 
 
 :ResultTypeShape a sh:NodeShape ;
     sh:targetSubjectsOf rico:resultsOrResultedIn ;
     sh:name "Result Type Check" ;
-    sh:description "A resultsOrResultedIn target must be a Record or RecordSet. Linking to an Agent or Place is a mapping error — that is a different predicate (tookPlaceAt, hasOrHadParticipant)." ;
+    sh:description "A resultsOrResultedIn target must be a RecordSet, Record, RecordPart or Instantiation (Instantiation accepted from profile 0.9.0, spec v0.60.0). Linking to an Agent or Place is a mapping error — that is a different predicate (tookPlaceAt, hasOrHadParticipant)." ;
 
     sh:property [
         sh:path rico:resultsOrResultedIn ;
@@ -161,6 +166,7 @@
             [ sh:class rico:RecordSet ]
             [ sh:class rico:Record ]
             [ sh:class rico:RecordPart ]
+            [ sh:class rico:Instantiation ]
         ) ;
-        sh:message "rico:resultsOrResultedIn target MUST be a RecordSet, Record, or RecordPart"
+        sh:message "rico:resultsOrResultedIn target MUST be a RecordSet, Record, RecordPart or Instantiation"
     ] .

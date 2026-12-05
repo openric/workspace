@@ -115,6 +115,7 @@ And, as they apply:
 | `WORKSPACE_MAX_UPLOAD_MB` | The largest file an upload may be | 60 |
 | `WORKSPACE_VIRUS_SCANNER` | The ClamAV client, or empty for none | `clamdscan` |
 | `WORKSPACE_MODULES` | The experimental modules this installation offers, comma-separated, or `all`; `MODULES.md` lists them and why each is experimental | empty: the supported modules only |
+| `WORKSPACE_SECURITY_CONTACT` | Where `/.well-known/security.txt` tells someone who finds a security problem to report it: the institution's `mailto:` or `https:` address | the Workspace project's private advisory form on GitHub |
 | `WORKSPACE_SIEGFRIED` | Siegfried's command, or empty for none | `sf` |
 | `WORKSPACE_OPERATORS` | Comma-separated e-mail addresses of the installation's operators, who see its health and set file formats, normalisation rules, replication and Archivematica | With one institution, its administrators |
 | `WORKSPACE_METRICS_TOKEN`, `WORKSPACE_METRICS_IPS` | The bearer token and addresses for `/metrics` (Prometheus) | Not served |

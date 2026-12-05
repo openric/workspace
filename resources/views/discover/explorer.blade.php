@@ -115,7 +115,7 @@ form.settings textarea, form.settings input[type=number] { width: 100%; font: in
 ])
 <script src="{{ asset('vendor/graph/cytoscape.min.js') }}"></script>
 <script type="application/json" id="explorer-data">@json($data)</script>
-<script>
+<script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
 (function () {
 const D = JSON.parse(document.getElementById('explorer-data').textContent);
 const T = @json($words);

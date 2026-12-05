@@ -2,7 +2,7 @@
 <label class="ric-switch" style="display: inline-flex; align-items: center; gap: .4rem; margin: 0; font-weight: 500; font-size: .9rem; cursor: pointer">
     <input type="checkbox" data-ric-switch style="width: auto; margin: 0"> {{ __('Show RiC terms') }}
 </label>
-<script>
+<script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
     (function () {
         var box = document.currentScript.previousElementSibling.querySelector('[data-ric-switch]');
         box.checked = document.documentElement.classList.contains('show-ric');

@@ -16,7 +16,7 @@
         </form>
     @endif
     <script src="/vendor/ahg-theme-b5/js/vendor/mirador/mirador.min.js"></script>
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         var viewer = Mirador.viewer({
             id: 'mirador',
             windows: @json($windows, JSON_UNESCAPED_SLASHES),

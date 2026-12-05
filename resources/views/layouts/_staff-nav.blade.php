@@ -153,7 +153,7 @@
             @endforeach
         </ul>
     </nav>
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         // Close an open menu on Escape or a click outside it; the menus work without this.
         document.addEventListener('click', e => document.querySelectorAll('.main-nav details[open]').forEach(d => d.contains(e.target) || d.removeAttribute('open')));
         document.addEventListener('keydown', e => {

@@ -41,7 +41,7 @@
             </form>
         </section>
     </article>
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         // A read is counted once the article has been seen for a few seconds (Heratio's read count).
         setTimeout(function () {
             fetch(@json(route('site.article.read', $article->slug)), {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': @json(csrf_token())}, credentials: 'same-origin'});

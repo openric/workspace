@@ -48,7 +48,7 @@
         <div id="explore-results"></div>
         <p class="meta">{!! __('Sparnatural writes the SPARQL query; the same query can be sent to :url.', ['url' => '<code>'.e(route('sparql')).'</code>']) !!}</p>
         <script src="{{ asset('vendor/sparnatural/14.0.0/sparnatural.js') }}"></script>
-        <script>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             // Each query Sparnatural builds is sent to the endpoint and its answer shown as a table of names that link.
             (function () {
                 const element = document.getElementById('sparnatural');

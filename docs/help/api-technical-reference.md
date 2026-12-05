@@ -30,8 +30,11 @@ Reading what is published needs no key. Every answer is JSON-LD in RiC-O, with a
 | `/api/ric/v1/records/{id}/export` | A record's full RiC-O export |
 | `/api/ric/v1/dataset`, `/changelog` | The catalogue as a dataset, and what changed |
 | `/api/ric/v1/graphql` | The same, by GraphQL |
+| `/api/ric/v1/sparql`, `/sparql/info` | The published RiC-O by SPARQL (the same endpoint as `/sparql`), and a description of the dataset: its address, how many statements it holds and the vocabularies it uses |
 | `/api/ric/v1/oai` | OAI-PMH; see [Open data and harvesting](/help/article/oai-user-guide) |
 | `/api/ric/v1/health` | Whether the service is up |
+
+GraphQL here is a small, read-only subset: one query of up to 10 top-level fields, each with its arguments and a flat list of fields, and no fragments or nesting. So the standard introspection query, which GraphiQL and code generators send, is answered with an error saying so; ask for `{ __schema }` with no selection instead, which lists each root field, its arguments and the fields it may select.
 
 Lists are paged and take filters, such as a repository, a level or a search; the OpenAPI description gives each one's parameters. Errors come as RFC 9457 problem details (`application/problem+json`).
 

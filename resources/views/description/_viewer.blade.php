@@ -66,17 +66,17 @@
         <script src="{{ asset('vendor/openseadragon/6.0.2/openseadragon.min.js') }}"></script>
         <script src="{{ asset('vendor/openseadragon/6.0.2/openseadragon-filtering.js') }}"></script>
         <script src="{{ asset('vendor/ahg-theme-b5/js/ahg-iiif-viewer.js') }}"></script>
-        <script>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             // The viewer marks the chosen mode with the "active" class; say the same to screen readers.
             new MutationObserver(list => list.forEach(m => m.target.setAttribute('aria-pressed', m.target.classList.contains('active') ? 'true' : 'false')))
                 .observe(document.body, {subtree: true, attributes: true, attributeFilter: ['class']});
         </script>
     @endonce
-    <script>document.addEventListener('DOMContentLoaded', () => initIiifViewer(@json($viewerId), @json($url($image)), @json($title), @json($mode), []));</script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">document.addEventListener('DOMContentLoaded', () => initIiifViewer(@json($viewerId), @json($url($image)), @json($title), @json($mode), []));</script>
     @once
         {{-- OpenSeadragon 6 marks its navigator's container, a div, as aria-pressed; only a button may be (WCAG 4.1.2, axe
              aria-allowed-attr). Taken off wherever OpenSeadragon puts it, as often as it does, without changing its file. --}}
-        <script>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             (() => {
                 const fix = (el) => { if (el.tagName !== 'BUTTON' && el.getAttribute('role') !== 'button' && el.closest('.openseadragon-container, [id^="navigator"]')) el.removeAttribute('aria-pressed'); };
                 new MutationObserver((changes) => changes.forEach((c) => {
@@ -100,7 +100,7 @@
     </div>
     @once
         <script src="{{ asset('vendor/pdfjs/3.11.174/pdf.min.js') }}"></script>
-        <script>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             // Heratio's pdf.js, drawing one page at a time; the file comes as data, so the response's sandbox does not apply.
             pdfjsLib.GlobalWorkerOptions.workerSrc = @json(asset('vendor/pdfjs/3.11.174/pdf.worker.min.js'));
             document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.pdf-viewer').forEach(async box => {
@@ -148,7 +148,7 @@
         <link rel="stylesheet" href="{{ asset('vendor/plyr/plyr.css') }}">
         <script src="{{ asset('vendor/plyr/plyr.min.js') }}"></script>
         <script src="{{ asset('vendor/wavesurfer/wavesurfer.min.js') }}"></script>
-        <script>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             // As Heratio's layout: Plyr wraps each player; an audio file also gets a WaveSurfer waveform that follows it.
             document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.media-viewer video, .media-viewer audio').forEach(el => {
                 const player = window.Plyr ? new Plyr(el, {iconUrl: @json(asset('vendor/plyr/plyr.svg')), loadSprite: true}) : null;
@@ -169,9 +169,9 @@
         <p class="meta">{{ __('Drag to turn the model, scroll to zoom.') }}</p>
     </div>
     @once
-        <script type="importmap">{"imports": {"three": @json(asset('vendor/three/0.160.0/three.module.js')), "three/addons/": @json(asset('vendor/three/0.160.0/addons').'/')}}</script>
+        <script type="importmap" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">{"imports": {"three": @json(asset('vendor/three/0.160.0/three.module.js')), "three/addons/": @json(asset('vendor/three/0.160.0/addons').'/')}}</script>
     @endonce
-    <script type="module">
+    <script type="module" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         // Heratio's three.js viewer for OBJ and STL, as it is.
         import * as THREE from 'three';
         import { OrbitControls } from 'three/addons/controls/OrbitControls.js';

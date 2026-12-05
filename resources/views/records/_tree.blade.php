@@ -52,7 +52,7 @@
         .tree-toggle:hover { background: none; color: var(--accent); box-shadow: none; }
         .tree-more button { margin: 0; padding: .1rem .6rem; font-size: .8rem; background: var(--bg); color: var(--link); border: 1px solid var(--line); box-shadow: none; }
     </style>
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         var treeText = @json(['open' => __('Open :name'), 'close' => __('Close :name'), 'more' => __('More')]);
         // The panel stays as the reader left it, where the browser keeps such a choice.
         document.querySelectorAll('.tree-panel').forEach(panel => {

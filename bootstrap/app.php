@@ -2,6 +2,7 @@
 
 use App\Accounts\AccountException;
 use App\Api\Problem;
+use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\NoStoreWhenSignedIn;
 use App\Http\Middleware\RequireAccess;
@@ -32,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', RequireModule::class);
         // A page sent to a signed-in account is not kept by the browser, so Back shows nothing after a timeout or Log out.
         $middleware->appendToGroup('web', NoStoreWhenSignedIn::class);
+        // Every HTML page's Content-Security-Policy and Permissions-Policy (audit of 4 December 2026).
+        $middleware->appendToGroup('web', ContentSecurityPolicy::class);
         $middleware->appendToGroup('api', RequireModule::class);
         // Before sign-in and any rate limit (which come after sign-in), so a module that is not offered answers 404 at once,
         // never a sign-in redirect or 429, which would show the address exists (ModulesTest, after the outside source
@@ -40,7 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // PayFast's notification comes from PayFast, with no CSRF token; the shop verifies it (roadmap phase 19a). A SWORD
         // deposit comes from Archivematica, signed in with an API key on each request (phase 15d).
         // A SPARQL query is posted from anywhere, as the protocol allows; it reads only published data (phase 16e).
-        $middleware->validateCsrfTokens(except: ['shop/payfast/notify', 'sword/*', 'sparql']);
+        $middleware->validateCsrfTokens(except: ['shop/payfast/notify', 'sword/*', 'sparql', 'api/ric/v1/sparql']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A refusal of the account rules (the demonstration account among them) goes back to the form with its reason.

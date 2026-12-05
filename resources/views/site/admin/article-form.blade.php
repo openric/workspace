@@ -27,7 +27,7 @@
         <h2>{{ __('Pictures for the text') }}</h2>
         <p class="meta">{{ __('Upload a picture to get its address, then put it in the text as ![a description](its address). A picture of an article is shown only while the article is published.') }}</p>
         <form id="image-upload"><label for="ai">{{ __('Picture') }}</label><input id="ai" name="image" type="file" accept="image/jpeg,image/png,image/gif,image/webp" required> <button type="submit">{{ __('Upload') }}</button> <output id="image-address"></output></form>
-        <script>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             document.getElementById('image-upload').addEventListener('submit', function (e) {
                 e.preventDefault();
                 const body = new FormData(this); body.append('article', @json($article->id));

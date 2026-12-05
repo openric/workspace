@@ -60,7 +60,7 @@
         @include('models._hotspot-fields', ['prefix' => 'new', 'hotspot' => null])
         <button type="submit">{{ __('Place the hotspot') }}</button>
     </form>
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
     (function () {
         var viewer = document.querySelector('.model3d model-viewer'), btn = document.getElementById('pick-point'), status = document.getElementById('picked');
         if (!viewer || !btn) return;

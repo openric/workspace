@@ -50,7 +50,7 @@
 
     <script src="{{ asset('vendor/graph/cytoscape.min.js') }}"></script>
     <script src="{{ asset('vendor/graph/openric-viewer.umd.js') }}"></script>
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
     (function () {
         var box = document.querySelector('.graph-viewer'), canvas = document.getElementById('graph-canvas'), picture = document.getElementById('graph-picture');
         if (!box || !window.cytoscape || !window.OpenricViewer) return;
