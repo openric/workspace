@@ -33,6 +33,12 @@ A relation can name the unit of description that proves it or describes it, such
 
 A relation is a claim, and claims can be disputed. Each relation keeps who asserted it and where it came from: a person's account, an import, or a model's proposal. Anyone with access may **assert or dispute** it, giving the basis; a reviewer accepts or rejects each assertion. A relation proposed by a machine is shown as proposed until someone accepts it, and never reaches the public before then.
 
+A model's assertion also keeps the confidence the model gave it and, when the Workspace asked the model itself, the receipt of that call in the log of inferences.
+
+## Certainty in the export
+
+A relation can carry a certainty: certain, probable or possible. In the RiC-O export a relation that is accepted and certain, or has no certainty given, is written as a plain property, such as `rico:hasCreator`, and on its own relation node. A relation that is disputed, probable or possible is written on its relation node only, with its certainty, so a query or reasoner that reads only plain properties does not take it as a fact. An import of RiC-O reads a relation from its node too, so it keeps its certainty when it moves.
+
 ## Publishing
 
 A relation has its own state, like every value. It reaches the public catalogue and the exports only once it is published, and only if both entities it joins are published too.

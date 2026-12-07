@@ -44,7 +44,7 @@ class RelationService
      * The first assertion is the actor's, or the named import's or model's; a model's may
      * also name the account it proposed for (user), as a proposal through an API key does.
      *
-     * @param  array{origin?: string, label?: ?string, basis?: ?string, basis_language?: ?string, user?: ?User}  $assertion
+     * @param  array{origin?: string, label?: ?string, basis?: ?string, basis_language?: ?string, user?: ?User, confidence?: ?float, inference?: ?string}  $assertion
      */
     public function create(Model $source, string $type, Model $target, array $fields, ?User $actor = null, array $assertion = []): Relation
     {
@@ -84,7 +84,8 @@ class RelationService
             $this->setDates($relation, $fields);
             $origin = $assertion['origin'] ?? 'account';
             $this->addAssertion($relation, $origin, $origin === 'account' ? $actor : ($assertion['user'] ?? null), $assertion['label'] ?? null,
-                $assertion['basis'] ?? null, $assertion['basis_language'] ?? null, $origin === 'account' ? 'accepted' : 'proposed');
+                $assertion['basis'] ?? null, $assertion['basis_language'] ?? null, $origin === 'account' ? 'accepted' : 'proposed', null,
+                isset($assertion['confidence']) ? (float) $assertion['confidence'] : null, $assertion['inference'] ?? null);
 
             return $relation;
         }));
@@ -260,8 +261,12 @@ class RelationService
         return $found->take(25)->values();
     }
 
-    private function addAssertion(Relation $relation, string $origin, ?User $user, ?string $label, ?string $basis, ?string $basisLanguage, string $status, ?RelationAssertion $supersedes = null): RelationAssertion
+    private function addAssertion(Relation $relation, string $origin, ?User $user, ?string $label, ?string $basis, ?string $basisLanguage, string $status, ?RelationAssertion $supersedes = null,
+        ?float $confidence = null, ?string $inferenceId = null): RelationAssertion
     {
+        if ($confidence !== null && ($confidence < 0 || $confidence > 1)) {
+            throw new InvalidArgumentException(__('a confidence is from 0 to 1'));
+        }
         $basis = trim((string) $basis);
         if ($basis !== '' && ! Bcp47::valid((string) $basisLanguage)) {
             throw new InvalidArgumentException(__('give the language of the basis as a BCP 47 tag, such as en or af'));
@@ -275,7 +280,9 @@ class RelationService
             'relation_id' => $relation->id, 'origin_id' => $this->concept(Vocab::BASE.'assertion-origin/'.$origin)->id,
             'user_id' => $user?->id, 'origin_label' => $origin === 'account' ? null : trim((string) $label),
             'basis' => $basis === '' ? null : $basis, 'basis_language' => $basis === '' ? null : $basisLanguage,
-            'asserted_at' => now(), 'status_id' => $this->concept(Vocab::BASE.'assertion-status/'.$status)->id, 'supersedes_id' => $supersedes?->id]);
+            'asserted_at' => now(), 'status_id' => $this->concept(Vocab::BASE.'assertion-status/'.$status)->id, 'supersedes_id' => $supersedes?->id,
+            // What the model said of it and the receipt of its call (Inferred-Provenance profile, section 3); a model's only.
+            'confidence' => $origin === 'model' ? $confidence : null, 'inference_id' => $origin === 'model' ? $inferenceId : null]);
         $assertion->id = $id;
         $assertion->save();
         $relation->unsetRelation('assertions');

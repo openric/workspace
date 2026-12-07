@@ -16,6 +16,7 @@ namespace App\Exchange\Import;
 
 use App\Api\JsonLd;
 use App\Relations\RelationTypes;
+use App\Support\Vocab;
 use DateTimeInterface;
 use EasyRdf\Graph;
 use EasyRdf\Literal;
@@ -346,6 +347,7 @@ class RicReader
                 'role' => $role !== null ? basename($role) : null];
         }
         $relations = [];
+        $said = [];
         foreach ($node->propertyUris() as $property) {
             if (! isset($this->properties[$property])) {
                 continue;
@@ -365,9 +367,25 @@ class RicReader
                 $ends = $this->properties[$property];
                 $q = $qualified[$other->getUri()] ?? [];
                 $match = collect($q)->first(fn ($x) => collect($ends)->contains(fn ($e) => RelationTypes::get($e[0], null)['ric_class'] === 'rico:'.$x['class'])) ?? ($q[0] ?? []);
+                if ($match !== []) {
+                    $said[$other->getUri()][] = $match['class'];
+                }
                 $relations[] = ['types' => array_map(fn ($e) => $e[0], $ends), 'end' => $ends[0][1], 'iri' => $other->getUri(), 'label' => '',
                     'from' => $match['from'] ?? null, 'to' => $match['to'] ?? null, 'description' => $match['description'] ?? null, 'source' => $match['source'] ?? null, 'language' => $match['language'] ?? null, 'certainty' => $match['certainty'] ?? null,
                     'evidence' => $match['evidence'] ?? [], 'role' => $match['role'] ?? null];
+            }
+        }
+
+        // A relation on its own node with no plain property beside it, as a disputed or uncertain one is written: read from
+        // the node, by the relation types of its class, from this entry as its source.
+        foreach ($qualified as $target => $nodes) {
+            foreach ($nodes as $x) {
+                if (in_array($x['class'], $said[$target] ?? [], true)) {
+                    continue;
+                }
+                $types = array_keys(array_filter(RelationTypes::all(null), fn ($t) => ($t['ric_class'] ?? null) === 'rico:'.$x['class'] && ($t['ric_property'] ?? null) !== null));
+                $relations[] = ['types' => $types, 'end' => 'source', 'iri' => $target, 'label' => '', 'from' => $x['from'], 'to' => $x['to'], 'description' => $x['description'],
+                    'source' => $x['source'], 'language' => $x['language'], 'certainty' => $x['certainty'], 'evidence' => $x['evidence'], 'role' => $x['role']];
             }
         }
 
@@ -535,6 +553,18 @@ class RicReader
                 }
             }
         }
+        // Each identifier as its own rico:Identifier, by its type in the Workspace's identifier types; the local one is
+        // rico:identifier, read with the entry.
+        foreach ($this->resources($node, 'rico:hasOrHadIdentifier') as $identifier) {
+            $this->nodes[$identifier->getUri()] = true;
+            $value = $identifier->getLiteral('<'.self::RICO.'textualValue>');
+            $type = $identifier->getResource('<'.self::RICO.'hasIdentifierType>')?->getUri();
+            $notation = $type !== null && str_starts_with($type, Vocab::IDENTIFIER_TYPES) ? substr($type, strlen(Vocab::IDENTIFIER_TYPES)) : 'other';
+            if ($value !== null && $notation !== 'local' && $this->draft !== null) {
+                $this->draft->identifiers[] = ['type' => $notation, 'value' => $this->lexical($value)];
+            }
+        }
+        $this->read[self::RICO.'hasOrHadIdentifier'] = true;
         // RiC-O 1.1's specific relations repeat the broad ones the import reads (step 12c): read with them, where both are given.
         foreach (self::REFINES as $specific => $broad) {
             if (isset($this->read[self::RICO.$broad]) || $node->hasProperty('<'.self::RICO.$broad.'>')) {

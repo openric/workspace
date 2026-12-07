@@ -60,7 +60,15 @@ Each receipt holds the hash of the one before it and is signed with the installa
 
 ## What the public sees
 
-In the RiC-O export, a relation that a model asserted says so: it is `prov:wasGeneratedBy` a `prov:Activity` associated with the model as a `prov:SoftwareAgent`. A relation that no model asserted carries no such statement, and by that absence is documented fact. This is the Inferred-Provenance profile.
+In the RiC-O export, a relation that a model asserted says so: it is `prov:wasGeneratedBy` a `prov:Activity` associated with the model as a `prov:SoftwareAgent`. A relation that no model asserted carries no such statement, and by that absence is documented fact. This is the rule of the OpenRiC Inferred-Provenance profile.
+
+Its relation node also carries the profile's markers:
+
+- `openricx:assertionStatus "inferred"` and `openricx:confidence`, the confidence the model gave, from 0 to 1. A model that gave no confidence leaves both out, since the profile asks for them together; its `prov:wasGeneratedBy` still marks the inference.
+- `openricx:inferenceReceipt`, the id of the model's call in this log, when the Workspace made the call.
+- `openricx:humanConfirmed true`, once a person has accepted it.
+
+The Workspace does not declare the profile yet, since a model that gives no confidence leaves its relation without the full set of markers.
 
 ## Compared with Heratio
 

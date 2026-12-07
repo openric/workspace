@@ -1075,6 +1075,7 @@
     "an activity type is a concept of the OpenRiC activity-type vocabulary or of one of the institution's activity-type vocabularies": "'n aktiwiteitstipe is 'n begrip van die OpenRiC-aktiwiteitstipe-woordeskat of van een van die instelling se aktiwiteitstipe-woordeskatte",
     "an agent merges into another current agent of the institution": "'n agent smelt saam in 'n ander huidige agent van die instelling",
     "an assertion by an import or a model names it": "'n bewering deur 'n invoer of 'n model noem dit",
+    "a confidence is from 0 to 1": "'n sekerheid is van 0 tot 1",
     "an assertion can only supersede one about the same relation": "'n bewering kan net een oor dieselfde verhouding vervang",
     "an authorised form of name or title is one line; put other names under the other forms of name": "'n gemagtigde naamvorm of titel is een reël; plaas ander name onder die ander naamvorme",
     "an identifier is one line of at most 255 characters": "'n identifiseerder is een reël van hoogstens 255 karakters",

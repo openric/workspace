@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\Http;
 use Imagick;
 use ImagickDraw;
 use ImagickPixel;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 class AiFoundationTest extends TestCase
@@ -187,6 +188,34 @@ class AiFoundationTest extends TestCase
         $text = json_encode($json);
         $this->assertStringContainsString('"prov:wasGeneratedBy"', $text);
         $this->assertStringContainsString('"prov:SoftwareAgent","rdfs:label":"spacy-ner"', $text);
+    }
+
+    public function test_a_relation_a_model_asserted_carries_its_confidence_receipt_and_review(): void
+    {
+        $clerk = app(AgentService::class)->create($this->institution, 'person', 'Botha, Maria', 'en');
+        $witness = app(AgentService::class)->create($this->institution, 'person', 'Botha, Jan', 'en');
+        $receipt = app(Inferences::class)->record(['institution_id' => $this->institution->id, 'service' => 'chat', 'model' => 'spacy-ner', 'endpoint' => 'ner',
+            'input' => 'Minutes of 3 May 1902', 'output' => 'Botha, Maria', 'succeeded' => true]);
+        $relations = app(RelationService::class);
+        $scored = $relations->create($this->letter, 'subject', $clerk, [], null, ['origin' => 'model', 'label' => 'spacy-ner', 'user' => $this->editor,
+            'confidence' => 0.82, 'inference' => $receipt->id]);
+        $relations->review($scored->assertions()->sole(), true, $this->admin);
+        // A model that gave no confidence: its provenance still marks the inference, without the markers that need one.
+        $unscored = $relations->create($this->letter, 'subject', $witness, [], null, ['origin' => 'model', 'label' => 'other-ner', 'user' => $this->editor]);
+        $relations->review($unscored->assertions()->sole(), true, $this->admin);
+        $this->assertThrows(fn () => $relations->create($this->letter, 'subject', $clerk, [], null, ['origin' => 'model', 'label' => 'x', 'confidence' => 1.5]),
+            InvalidArgumentException::class, 'from 0 to 1');
+        foreach ([$this->letter->repository ?? $this->letter->parent->repository, $this->letter->parent, $this->letter, $clerk, $witness] as $entity) {
+            app(PublicationService::class)->apply($entity, 'publish', null, false, $this->admin);
+        }
+
+        $nodes = collect($this->get(route('api.record', $this->letter->id))->assertOk()->json('rico:thingIsSourceOfRelation'))->keyBy('rico:relationHasTarget.@id');
+        $node = $nodes[$clerk->iri];
+        $this->assertSame(['inferred', '0.820', $receipt->id, true], [$node['openricx:assertionStatus'], $node['openricx:confidence']['@value'],
+            $node['openricx:inferenceReceipt'], $node['openricx:humanConfirmed']]);
+        $this->assertSame('spacy-ner', $node['prov:wasGeneratedBy'][0]['prov:wasAssociatedWith']['rdfs:label']);
+        $this->assertArrayNotHasKey('openricx:assertionStatus', $nodes[$witness->iri]);
+        $this->assertArrayHasKey('prov:wasGeneratedBy', $nodes[$witness->iri]);
     }
 
     /** An instantiation whose master is a page image with a line of printed text Tesseract can read. */

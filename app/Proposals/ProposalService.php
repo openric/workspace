@@ -131,7 +131,7 @@ final class ProposalService
                 Proposal::create([...$base, ...$value['row']]);
                 $fieldsQueued[] = $value['answer'];
             }
-            [$relationsQueued, $relationsSkipped] = $this->queueRelationships($record, $user, $label, $relations);
+            [$relationsQueued, $relationsSkipped] = $this->queueRelationships($record, $user, $label, $relations, $inferenceId);
 
             return ['created' => $queued || $fieldsQueued || array_filter(array_column($relationsQueued, 'queued')), 'body' => [
                 'record' => $record->id,
@@ -364,6 +364,12 @@ final class ProposalService
             if ($language !== '' && ! Bcp47::valid($language)) {
                 throw new ProposalException("Relationship {$i}: language must be a BCP 47 language tag such as en");
             }
+            // The model's own confidence, kept with its assertion (Inferred-Provenance profile, section 3).
+            $confidence = $r['confidence'] ?? null;
+            if ($confidence !== null && (! is_numeric($confidence) || $confidence < 0 || $confidence > 1)) {
+                throw new ProposalException("Relationship {$i}: confidence must be a number from 0 to 1");
+            }
+            $row['confidence'] = $confidence === null ? null : (float) $confidence;
             // The evidence, sources and date as said become the basis of the assertion.
             $basis = array_filter([
                 $this->evidence($r),
@@ -379,7 +385,7 @@ final class ProposalService
     }
 
     /** @return array{0: list<array<string, mixed>>, 1: int} */
-    private function queueRelationships(RecordResource $record, User $user, string $label, array $rows): array
+    private function queueRelationships(RecordResource $record, User $user, string $label, array $rows, ?string $inferenceId = null): array
     {
         $queued = [];
         $skipped = 0;
@@ -400,7 +406,8 @@ final class ProposalService
             }
             try {
                 $relation = $this->relations->create($row['subject'], $row['type'], $row['object'], ['from' => $row['from'], 'to' => $row['to']], $user,
-                    ['origin' => 'model', 'label' => $label, 'user' => $user, 'basis' => $row['basis'], 'basis_language' => $row['basis_language']]);
+                    ['origin' => 'model', 'label' => $label, 'user' => $user, 'basis' => $row['basis'], 'basis_language' => $row['basis_language'],
+                        'confidence' => $row['confidence'], 'inference' => $inferenceId]);
             } catch (InvalidArgumentException $e) {
                 // Such as a spouse who is an organisation: this one is refused, the rest go on.
                 $queued[] = $answer + ['queued' => false, 'error' => $e->getMessage()];

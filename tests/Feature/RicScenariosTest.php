@@ -15,6 +15,7 @@ use App\Api\JsonLd;
 use App\Description\ActivityService;
 use App\Description\AgentService;
 use App\Description\DateService;
+use App\Description\IdentifierService;
 use App\Description\InstantiationService;
 use App\Description\NameService;
 use App\Description\PlaceService;
@@ -249,6 +250,9 @@ class RicScenariosTest extends TestCase
         $doc = $this->getJson(self::API.'/records/'.$fonds->id)->assertOk()->json();
         $qualified = collect($doc['rico:thingIsSourceOfRelation'] ?? [])->keyBy(fn ($r) => $r['rico:relationHasTarget']['@id']);
         $this->assertSame('disputed', $qualified[$board->iri]['rico:relationCertainty']);
+        // Only the settled creator is a plain rico:hasCreator: a query or reasoner reading plain properties does not take
+        // the disputed one as fact (defect 2 of 7 December 2026).
+        $this->assertSame([$council->iri], array_column($doc['rico:hasCreator'], '@id'));
         $this->assertSame([['@id' => $letter->iri]], $qualified[$board->iri]['rico:isEvidencedBy']);
         $this->assertSame([['@id' => $minutes->iri]], $qualified[$council->iri]['rico:isEvidencedBy']);
         $this->assertStringNotContainsString($engineer->iri, json_encode($doc));
@@ -293,6 +297,52 @@ class RicScenariosTest extends TestCase
         $this->actingAs($this->editor)->get(route('records.edit', $photo))->assertOk()->assertSee('Compatibility view');
     }
 
+    public function test_a_possible_creator_is_said_on_its_relation_only_and_reads_back_as_possible(): void
+    {
+        $records = app(RecordService::class);
+        $fonds = $records->create($this->river, Vocab::BASE.'level-of-description/fonds', 'Riverside ferry records', 'en', null, $this->holder, 'RFR');
+        $ferryman = app(AgentService::class)->create($this->river, 'person', 'Nel, Koos', 'en');
+        app(RelationService::class)->create($fonds, 'creation', $ferryman, ['certainty' => 'possible', 'source_of_information' => 'A pencilled name on the cover', 'language' => 'en'], $this->editor);
+        $this->publish($this->holder, $fonds, $ferryman);
+
+        $doc = $this->getJson(self::API.'/records/'.$fonds->id)->assertOk()->json();
+        $this->assertArrayNotHasKey('rico:hasCreator', $doc, 'a possible creator is not a plain creator');
+        $node = collect($doc['rico:thingIsSourceOfRelation'])->firstWhere('rico:relationHasTarget.@id', $ferryman->iri);
+        $this->assertSame(['rico:CreationRelation', 'possible'], [$node['@type'], $node['rico:relationCertainty']]);
+        // Read from its node alone, it comes back as the same relation, still possible.
+        $this->importElsewhere($this->exported($this->holder, $fonds, $ferryman));
+        $made = Relation::where('institution_id', $this->hill->id)->whereHas('relationType', fn ($q) => $q->where('notation', 'creation'))->with('certainty')->sole();
+        $this->assertSame([$this->there(RecordResource::class, 'Riverside ferry records')->id, $this->there(Agent::class, 'Nel, Koos')->id, 'possible'],
+            [$made->source_id, $made->target_id, $made->certainty?->notation]);
+    }
+
+    public function test_a_relation_to_a_closed_entity_names_nothing_of_it_from_either_end(): void
+    {
+        $records = app(RecordService::class);
+        $agents = app(AgentService::class);
+        $relations = app(RelationService::class);
+        $fonds = $records->create($this->river, Vocab::BASE.'level-of-description/fonds', 'Riverside hospital records', 'en', null, $this->holder, 'RHR');
+        $open = $records->create($this->river, Vocab::BASE.'level-of-description/item', 'Annual report, 1950', 'en', $fonds, null, '1');
+        $closed = $records->create($this->river, Vocab::BASE.'level-of-description/item', 'Patient register, 1950', 'en', $fonds, null, '2');
+        $matron = $agents->create($this->river, 'person', 'Pretorius, Anna', 'en');
+        $patient = $agents->create($this->river, 'person', 'Mokoena, Thabo', 'en');
+        // A published record about an unpublished person, and a published person who created an unpublished record.
+        $relations->create($open, 'subject', $patient, [], $this->editor);
+        $relations->create($closed, 'creation', $matron, [], $this->editor);
+        $this->publish($this->holder, $fonds, $open, $matron);
+
+        $fromRecord = json_encode($this->getJson(self::API.'/records/'.$open->id)->assertOk()->json());
+        $fromAgent = json_encode($this->getJson(self::API.'/agents/'.$matron->id)->assertOk()->json());
+        $graph = json_encode($this->getJson(self::API.'/graph?uri='.urlencode($matron->iri))->json());
+        foreach ([$fromRecord, $fromAgent, $graph] as $i => $body) {
+            foreach ([$patient->iri, $patient->id, 'Mokoena', $closed->iri, $closed->id, 'Patient register'] as $trace) {
+                $this->assertStringNotContainsString($trace, $body, "document $i names $trace");
+            }
+        }
+        $this->getJson(self::API.'/agents/'.$patient->id)->assertNotFound();
+        $this->getJson(self::API.'/records/'.$closed->id)->assertNotFound();
+    }
+
     public function test_s5_an_exchange_keeps_identifiers_inverses_languages_and_evidence_and_lists_what_it_cannot_carry(): void
     {
         $records = app(RecordService::class);
@@ -303,7 +353,12 @@ class RicScenariosTest extends TestCase
         app(NameService::class)->add($council, ['type' => 'parallel', 'value' => 'Riverside-gemeenteraad', 'language' => 'af'], $this->editor);
         $creation = app(RelationService::class)->create($fonds, 'creation', $council, ['from' => '1902'], $this->editor);
         app(RelationService::class)->addEvidence($creation, $minutes, $this->editor);
+        app(IdentifierService::class)->add($council, ['type' => 'isni', 'value' => '0000 0001 2345 6789'], $this->editor);
         $this->publish($this->holder, $fonds, $minutes, $council);
+        // An identifier of another register is a rico:Identifier with its type, as EAC-CPF and EAD carry it.
+        $agentDoc = $this->getJson(self::API.'/agents/'.$council->id)->assertOk()->json();
+        $this->assertSame([['rico:Identifier', '0000 0001 2345 6789', Vocab::IDENTIFIER_TYPES.'isni']],
+            array_map(fn ($i) => [$i['@type'], $i['rico:textualValue'], $i['rico:hasIdentifierType']['@id']], $agentDoc['rico:hasOrHadIdentifier']));
         // Each title is its own rico:Title too, the original first, beside the language-tagged rico:title values.
         $doc = $this->getJson(self::API.'/records/'.$fonds->id)->assertOk()->json();
         $this->assertSame([['rico:Title', 'Riverside Parish Council records', 'en'], ['rico:Title', 'Rekords van die Riverside-gemeenteraad', 'af']],
@@ -316,6 +371,7 @@ class RicScenariosTest extends TestCase
         // Identifier (the reference code as exported, the source holder's code first) and languages.
         $this->assertSame(['RA RPC', 'Rekords van die Riverside-gemeenteraad', 'Notules en briewe.', 'Riverside-gemeenteraad'],
             [$fondsThere->identifier, $fondsThere->described('title', ['af']), $fondsThere->described('scope-and-content', ['af']), $councilThere->namesOfType('parallel')->first()?->value]);
+        $this->assertSame([['isni', '0000 0001 2345 6789']], $councilThere->identifiers->map(fn ($i) => [$i->identifierType->notation, $i->value])->all(), 'the ISNI comes through');
         // The relation, read from both ends, made once, with its date and evidence; its inverse reads from the other end.
         $made = Relation::where('institution_id', $this->hill->id)->whereHas('relationType', fn ($q) => $q->where('notation', 'creation'))->sole();
         $this->assertSame([$fondsThere->id, $councilThere->id, '1902', ['Minute books']],

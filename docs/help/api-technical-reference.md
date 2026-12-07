@@ -52,7 +52,7 @@ A key acts as the person who made it, with their permissions and no more. Revoke
 | `GET /api/ric/v1/proposals` | Lists your proposals and where each stands |
 | `POST /api/ric/v1/intake` | Sends a capture station's files to become records; see [Scanning and watched folders](/help/article/scan-user-guide) |
 
-Nothing written through the API changes a description directly: a proposal waits for review, as every machine-made change does.
+Nothing written through the API changes a description directly: a proposal waits for review, as every machine-made change does. A proposed relationship between agents may give the model's `confidence`, a number from 0 to 1, which is kept with the assertion and exported with it.
 
 ## Limits
 

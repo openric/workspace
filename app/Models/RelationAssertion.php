@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['institution_id', 'iri', 'relation_id', 'origin_id', 'user_id', 'origin_label', 'basis', 'basis_language', 'asserted_at',
-    'status_id', 'reviewed_by_id', 'reviewed_at', 'supersedes_id'])]
+    'status_id', 'reviewed_by_id', 'reviewed_at', 'supersedes_id', 'confidence', 'inference_id'])]
 class RelationAssertion extends Model
 {
     use Audited, HasUuids;
@@ -23,7 +23,7 @@ class RelationAssertion extends Model
 
     protected function casts(): array
     {
-        return ['asserted_at' => 'immutable_datetime', 'reviewed_at' => 'immutable_datetime'];
+        return ['asserted_at' => 'immutable_datetime', 'reviewed_at' => 'immutable_datetime', 'confidence' => 'float'];
     }
 
     public function relation(): BelongsTo
@@ -49,6 +49,12 @@ class RelationAssertion extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by_id');
+    }
+
+    /** The model's call that produced it, in the log of inferences: its receipt (phase 17a). */
+    public function inference(): BelongsTo
+    {
+        return $this->belongsTo(AiInference::class);
     }
 
     /** Who asserted it, for people: an account, an import or model, or an account through a model. */
