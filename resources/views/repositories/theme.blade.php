@@ -12,7 +12,7 @@
         <h2>{{ __('Style') }}</h2>
         <label for="background_colour">{{ __('Background colour') }}</label>
         <input id="background_colour" name="background_colour" type="color" style="width: 5rem; height: 2.5rem" value="{{ old('background_colour', $repository->theme_background_colour ?? '#ffffff') }}">
-        <label style="font-weight: normal"><input type="checkbox" name="no_background" value="1" style="width: auto" @checked($repository->theme_background_colour === null) onchange="document.getElementById('background_colour').disabled = this.checked"> {{ __('No background colour') }}</label>
+        <label style="font-weight: normal"><input type="checkbox" name="no_background" value="1" style="width: auto" @checked($repository->theme_background_colour === null) data-disables="background_colour"> {{ __('No background colour') }}</label>
         @foreach(['banner' => __('Banner'), 'logo' => __('Logo')] as $part => $label)
             <label for="{{ $part }}">{{ $label }}</label>
             @if($repository->{"theme_{$part}_path"})

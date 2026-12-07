@@ -35,5 +35,6 @@
     @yield('content')
 </main>
 @include('layouts._footer')
+@include('layouts._actions')
 </body>
 </html>

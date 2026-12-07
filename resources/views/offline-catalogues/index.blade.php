@@ -74,7 +74,7 @@
                         @endif
                     @endif
                     @if($c->status->notation !== 'running')
-                        <form method="post" action="{{ route('offline-catalogues.destroy', $c) }}" onsubmit="return confirm('{{ __('Delete this offline catalogue and its links?') }}')">@csrf<button type="submit">{{ __('Delete') }}</button></form>
+                        <form method="post" action="{{ route('offline-catalogues.destroy', $c) }}" data-confirm="{{ __('Delete this offline catalogue and its links?') }}">@csrf<button type="submit">{{ __('Delete') }}</button></form>
                     @endif
                 </td></tr>
         @empty<tr><td colspan="5">{{ __('None yet.') }}</td></tr>@endforelse</tbody></table>

@@ -18,7 +18,7 @@
                 @if($claims->isNotEmpty() || $entries->isNotEmpty())<form method="post" action="{{ route('research.studios.writing.step', [$project, 'pull', $s->id]) }}">@csrf
                     <label for="wp{{ $loop->index }}">{{ __('Bring in') }}</label> <select id="wp{{ $loop->index }}" name="pull_id">@foreach($claims as $c)<option value="{{ $c->id }}" data-kind="claim">{{ __('Claim') }}: {{ \Illuminate\Support\Str::limit($c->object_value, 70) }}</option>@endforeach
                         @foreach($entries as $e)<option value="{{ $e->id }}" data-kind="source">{{ __('Work') }}: {{ \Illuminate\Support\Str::limit(trim($e->authors.' '.$e->title), 70) }}</option>@endforeach</select>
-                    <input type="hidden" name="kind" value="claim"><button type="submit" onclick="this.form.kind.value = this.form.pull_id.selectedOptions[0].dataset.kind">{{ __('Add to the section') }}</button></form>@endif
+                    <input type="hidden" name="kind" value="claim"><button type="submit" data-kind-from="pull_id">{{ __('Add to the section') }}</button></form>@endif
             @endif
         </section>
     @endforeach

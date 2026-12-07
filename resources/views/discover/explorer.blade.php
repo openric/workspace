@@ -224,7 +224,7 @@ function showEntity(e, co) {
 }
 function showRecord(r, withText = false) {
   side.innerHTML = `<div class="meta">${ref(r)}</div><h2>${esc(r.title || T.untitled)}</h2>
-    ${r.img ? `<img class="evidence" src="${esc(r.img)}" alt="${esc(r.title || '')}" loading="lazy" data-zoom="${esc(r.img)}" onerror="this.remove()">` : ''}
+    ${r.img ? `<img class="evidence" src="${esc(r.img)}" alt="${esc(r.title || '')}" loading="lazy" data-zoom="${esc(r.img)}" data-remove-on-error>` : ''}
     ${r.text ? `<p class="excerpt">${esc(r.text)}</p>` : ''}
     <a class="btn" href="${esc(r.url)}">${esc(T.openRecord)}</a>${r.textUrl ? `<button class="btn" type="button" data-read="${esc(r.id)}">${esc(T.transcript)}</button>` : ''}
     <a class="btn" href="${esc(graphOf(r.url) || '#')}">${esc(T.ricGraph)}</a>
@@ -361,5 +361,6 @@ if (start && (ENT.has(start) || REC.has(start))) focus(start); else { welcome();
 @if(session('status'))side.insertAdjacentHTML('afterbegin', `<p class="status">${esc(@json(session('status')))}</p>`);@endif
 })();
 </script>
+@include('layouts._actions')
 </body>
 </html>

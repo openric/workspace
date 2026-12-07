@@ -22,5 +22,5 @@
         <p class="meta" id="pf-help">{{ __('A number puts a link to this page in the footer of every page, the lowest first; leave it empty to keep the page out of the footer.') }}</p>
         <button type="submit">{{ __('Save') }}</button>
     </form>
-    @if($page)<form method="post" action="{{ route('site.pages.destroy', $page) }}" onsubmit="return confirm(@json(__('Delete this page in every language?')))">@csrf @method('DELETE')<button type="submit">{{ __('Delete page') }}</button></form>@endif
+    @if($page)<form method="post" action="{{ route('site.pages.destroy', $page) }}" data-confirm="{{ __('Delete this page in every language?') }}">@csrf @method('DELETE')<button type="submit">{{ __('Delete page') }}</button></form>@endif
 @endsection

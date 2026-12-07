@@ -6,7 +6,7 @@
         @csrf
         <input type="hidden" name="redirect_to" value="{{ '/'.ltrim(request()->path(), '/').(request()->getQueryString() ? '?'.request()->getQueryString() : '') }}">
         <label for="interface-language" style="margin: 0; position: absolute; left: -999px">{{ __('Language') }}</label>
-        <select id="interface-language" name="lang" onchange="this.form.submit()" style="margin: 0; width: auto">
+        <select id="interface-language" name="lang" data-autosubmit style="margin: 0; width: auto">
             @foreach($offered as $tag)
                 <option value="{{ $tag }}" lang="{{ $tag }}" @selected(app()->getLocale() === $tag)>{{ \App\Support\InterfaceLanguages::name($tag) }}</option>
             @endforeach

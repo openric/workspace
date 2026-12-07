@@ -2,6 +2,6 @@
 @extends('layouts.app')
 @section('title', $report->title)
 @section('content')
-    <p class="no-print"><a href="{{ route('research.reports.show', $report) }}">{{ __('Back to the report') }}</a> · <button type="button" onclick="window.print()">{{ __('Print') }}</button></p>
+    <p class="no-print"><a href="{{ route('research.reports.show', $report) }}">{{ __('Back to the report') }}</a> · <button type="button" data-print>{{ __('Print') }}</button></p>
     @foreach($report->sections as $s)<section>@include('analysis._section-body')</section>@endforeach
 @endsection

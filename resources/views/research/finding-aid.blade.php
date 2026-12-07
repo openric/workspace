@@ -2,7 +2,7 @@
 @extends('layouts.app')
 @section('title', __('Finding aid').': '.$collection->name)
 @section('content')
-    <p class="no-print"><a href="{{ route('research.collections.show', $collection) }}">{{ $collection->name }}</a> · <button type="button" onclick="window.print()">{{ __('Print') }}</button></p>
+    <p class="no-print"><a href="{{ route('research.collections.show', $collection) }}">{{ $collection->name }}</a> · <button type="button" data-print>{{ __('Print') }}</button></p>
     <h1>{{ $collection->name }}</h1>
     @if($collection->description)<p>{{ $collection->description }}</p>@endif
     <p class="meta">{{ __('Compiled by :name on :date', ['name' => auth()->user()->name, 'date' => now(config('workspace.timezone'))->format('j F Y')]) }}</p>

@@ -1,7 +1,7 @@
 <?php
 
-// OpenRiC Workspace - what the audit of 4 December 2026 asked of every page: a Content-Security-Policy (enforced where it
-// can break nothing, report-only for the rest, with the inline scripts carrying the request's nonce), a
+// OpenRiC Workspace - what the audit of 4 December 2026 asked of every page: a Content-Security-Policy (enforced since
+// v0.0.181, with the inline scripts carrying the request's nonce and no inline event handlers), a
 // Permissions-Policy, a place for browsers to report, and a security.txt; and a GraphQL error that says plainly that
 // standard introspection is not offered.
 // Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems
@@ -23,9 +23,10 @@ class SecurityHeadersTest extends TestCase
     public function test_every_page_has_a_policy_and_its_inline_scripts_carry_the_nonce(): void
     {
         $page = $this->get('/sign-in')->assertOk();
-        $this->assertSame(ContentSecurityPolicy::ENFORCED, $page->headers->get('Content-Security-Policy'));
+        $this->assertFalse($page->headers->has('Content-Security-Policy-Report-Only'), 'enforced, not only reported');
         $this->assertSame(ContentSecurityPolicy::PERMISSIONS, $page->headers->get('Permissions-Policy'));
-        $report = (string) $page->headers->get('Content-Security-Policy-Report-Only');
+        $report = (string) $page->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("object-src 'none'", $report);
         $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9+\\/=]+)'/", $report);
         $this->assertStringContainsString('report-uri /csp-report', $report);
         preg_match("/'nonce-([^']+)'/", $report, $nonce);
@@ -38,10 +39,21 @@ class SecurityHeadersTest extends TestCase
         $this->assertNotSame($nonce[1], $this->extractNonce($this->get('/sign-in')), 'a fresh nonce for each response');
     }
 
+    public function test_no_view_has_an_inline_event_handler_the_policy_would_block(): void
+    {
+        $found = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'))) as $file) {
+            if ($file->isFile() && preg_match_all('/<[^>]*\son[a-z]+="/', file_get_contents($file->getPathname()), $m)) {
+                $found[] = str_replace(resource_path('views').'/', '', $file->getPathname());
+            }
+        }
+        $this->assertSame([], $found, 'use the data attributes of layouts/_actions.blade.php instead');
+    }
+
     public function test_a_response_that_is_not_a_page_gets_no_page_policy(): void
     {
         $robots = $this->get('/.well-known/security.txt')->assertOk();
-        $this->assertFalse($robots->headers->has('Content-Security-Policy-Report-Only'));
+        $this->assertFalse($robots->headers->has('Content-Security-Policy'));
     }
 
     public function test_a_browser_report_is_logged_briefly_and_anything_else_is_ignored(): void
@@ -77,7 +89,7 @@ class SecurityHeadersTest extends TestCase
 
     private function extractNonce(TestResponse $response): string
     {
-        preg_match("/'nonce-([^']+)'/", (string) $response->headers->get('Content-Security-Policy-Report-Only'), $m);
+        preg_match("/'nonce-([^']+)'/", (string) $response->headers->get('Content-Security-Policy'), $m);
 
         return $m[1] ?? '';
     }

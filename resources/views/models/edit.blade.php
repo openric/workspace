@@ -44,7 +44,7 @@
                     </fieldset>
                 </form>
             @endforeach
-            <form method="post" action="{{ route('models.hotspots.destroy', [$instantiation, $h]) }}" onsubmit="return confirm('{{ __('Delete this hotspot?') }}')">@csrf<button type="submit">{{ __('Delete the hotspot') }}</button></form>
+            <form method="post" action="{{ route('models.hotspots.destroy', [$instantiation, $h]) }}" data-confirm="{{ __('Delete this hotspot?') }}">@csrf<button type="submit">{{ __('Delete the hotspot') }}</button></form>
         </details>
     @empty
         <p>{{ __('None yet.') }}</p>

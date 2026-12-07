@@ -24,7 +24,7 @@
         @foreach($query as $k => $v)@if(is_array($v))@foreach($v as $item)<input type="hidden" name="{{ $k }}[]" value="{{ $item }}">@endforeach @else<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif @endforeach
         <label for="template">{{ __('Template') }}</label> <select id="template" name="template">@foreach($templates as $t)<option value="{{ $t->id }}" @selected($t->id === $template->id)>{{ $t->name }}</option>@endforeach</select>
         <label for="skip">{{ __('Labels already used on the sheet') }}</label> <input id="skip" name="skip" type="number" min="0" max="300" value="{{ $skip }}" style="width: 4rem">
-        <button type="submit">{{ __('Show') }}</button> <button type="button" onclick="window.print()">{{ __('Print') }}</button>
+        <button type="submit">{{ __('Show') }}</button> <button type="button" data-print>{{ __('Print') }}</button>
         {{ trans_choice(':count label|:count labels', count($labels), ['count' => count($labels)]) }}
     </form>
     @php($perSheet = $template->columns * $template->rows)
@@ -41,5 +41,6 @@
             @endif</div>
         @endforeach</div>
     @endforeach
+@include('layouts._actions')
 </body>
 </html>

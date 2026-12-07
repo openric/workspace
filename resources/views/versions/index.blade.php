@@ -21,7 +21,7 @@
                     <td>@if($mayRestore && ! $loop->first)<button type="submit" form="restore-{{ $v->version_number }}">{{ __('Restore') }}</button>@endif</td></tr>@endforeach</tbody></table>
             @if($versions->count() > 1)<button type="submit">{{ __('Compare the two chosen') }}</button>@endif
         </form>
-        @foreach($versions as $v)@if($mayRestore && ! $loop->first)<form id="restore-{{ $v->version_number }}" method="post" action="{{ route('versions.restore', [$kind, $entity->id]) }}" onsubmit="return confirm('{{ __('Restore version :n?', ['n' => $v->version_number]) }}')">@csrf<input type="hidden" name="version" value="{{ $v->version_number }}"></form>@endif @endforeach
+        @foreach($versions as $v)@if($mayRestore && ! $loop->first)<form id="restore-{{ $v->version_number }}" method="post" action="{{ route('versions.restore', [$kind, $entity->id]) }}" data-confirm="{{ __('Restore version :n?', ['n' => $v->version_number]) }}">@csrf<input type="hidden" name="version" value="{{ $v->version_number }}"></form>@endif @endforeach
     @endif
 
     @if($compare)

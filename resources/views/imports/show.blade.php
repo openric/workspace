@@ -38,7 +38,7 @@
             <p><strong>{{ __('Undone on :date: :count deleted.', ['date' => \Illuminate\Support\Carbon::parse($import->options['undone_at'])->timezone(config('workspace.timezone'))->format('Y-m-d H:i'), 'count' => $undo['deleted']]) }}</strong></p>
             @if($undo['kept'])<p>{{ __('Kept') }}:</p><ul>@foreach($undo['kept'] as $k)<li>{{ $k['title'] ?? $k['id'] }}: {{ $k['why'] }}</li>@endforeach</ul>@endif
         @else
-            <form method="post" action="{{ route('imports.undo', $import) }}" onsubmit="return confirm('{{ __('Delete what this import created? What anyone changed since is kept.') }}')">@csrf
+            <form method="post" action="{{ route('imports.undo', $import) }}" data-confirm="{{ __('Delete what this import created? What anyone changed since is kept.') }}">@csrf
                 <button type="submit">{{ __('Undo this import') }}</button> <span class="meta">{{ __('Deletes what it created, unless changed since; what it updated stays.') }}</span></form>
         @endif
     @endif

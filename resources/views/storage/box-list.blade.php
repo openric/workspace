@@ -2,7 +2,7 @@
 @extends('layouts.app')
 @section('title', __('Box list: :name', ['name' => $container->described('container-name', ['en'])]))
 @section('content')
-    <p class="no-print"><a href="{{ route('containers.show', $container) }}">{{ __('Back to the container') }}</a> · <a href="#" onclick="window.print(); return false">{{ __('Print') }}</a></p>
+    <p class="no-print"><a href="{{ route('containers.show', $container) }}">{{ __('Back to the container') }}</a> · <a href="#" data-print>{{ __('Print') }}</a></p>
     <style>@media print { .no-print, nav, header, footer { display: none !important } }</style>
     <h1>{{ $container->described('container-name', ['en']) }}</h1>
     <p>{{ collect([$container->containerType?->anyLabel(['en']), $container->identifier, $path])->filter()->join(', ') }}. {{ __($units->count() === 1 ? ':count unit of description, listed :date.' : ':count units of description, listed :date.', ['count' => $units->count(), 'date' => now()->translatedFormat('j F Y')]) }}</p>

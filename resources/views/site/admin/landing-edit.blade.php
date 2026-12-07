@@ -23,7 +23,7 @@
             <label for="pc">{{ __('Style classes') }}</label><input id="pc" name="css_classes" maxlength="255" value="{{ $page->css_classes }}">
             <label for="pcss">{{ __('Style sheet of its own (CSS)') }}</label><textarea id="pcss" name="custom_css" rows="4">{{ $page->custom_css }}</textarea>
             <button type="submit">{{ __('Save') }}</button></form>
-        <form method="post" action="{{ route('landing.destroy', $page) }}" onsubmit="return confirm(@json(__('Delete this page and its blocks?')))">@csrf @method('DELETE')<button type="submit">{{ __('Delete page') }}</button></form>
+        <form method="post" action="{{ route('landing.destroy', $page) }}" data-confirm="{{ __('Delete this page and its blocks?') }}">@csrf @method('DELETE')<button type="submit">{{ __('Delete page') }}</button></form>
     </details>
 
     <h2>{{ __('Blocks') }}</h2>

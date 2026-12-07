@@ -22,9 +22,9 @@
     <form method="get" action="{{ route('site.articles-public') }}" class="article-filters">
         @if($group)<input type="hidden" name="group" value="{{ $group }}">@endif
         <label for="as">{{ __('Sort') }}</label>
-        <select id="as" name="sort" onchange="this.form.submit()">@foreach(['latest' => __('Newest first'), 'oldest' => __('Oldest first'), 'title' => __('By title'), 'popular' => __('Most read')] as $k => $v)<option value="{{ $k }}" @selected($sort === $k)>{{ $v }}</option>@endforeach</select>
+        <select id="as" name="sort" data-autosubmit>@foreach(['latest' => __('Newest first'), 'oldest' => __('Oldest first'), 'title' => __('By title'), 'popular' => __('Most read')] as $k => $v)<option value="{{ $k }}" @selected($sort === $k)>{{ $v }}</option>@endforeach</select>
         <label for="av">{{ __('Show as') }}</label>
-        <select id="av" name="view" onchange="this.form.submit()"><option value="tile" @selected($display === 'tile')>{{ __('Tiles') }}</option><option value="list" @selected($display === 'list')>{{ __('A list') }}</option></select>
+        <select id="av" name="view" data-autosubmit><option value="tile" @selected($display === 'tile')>{{ __('Tiles') }}</option><option value="list" @selected($display === 'list')>{{ __('A list') }}</option></select>
         <noscript><button type="submit">{{ __('Show') }}</button></noscript>
     </form>
     @if($articles->isEmpty())

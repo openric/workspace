@@ -8,7 +8,7 @@
     @include('site.admin._move', ['ids' => $ids, 'i' => $i, 'action' => route('landing.blocks.order', $page)])
     <form method="post" action="{{ route('landing.blocks.toggle', $block) }}" style="display: inline">@csrf<button type="submit" style="margin: 0; padding: .1rem .5rem">{{ $block->is_visible ? __('Hide') : __('Show') }}</button></form>
     <form method="post" action="{{ route('landing.blocks.duplicate', $block) }}" style="display: inline">@csrf<button type="submit" style="margin: 0; padding: .1rem .5rem">{{ __('Copy') }}</button></form>
-    <form method="post" action="{{ route('landing.blocks.destroy', $block) }}" style="display: inline" onsubmit="return confirm(@json(__('Remove this block?')))">@csrf @method('DELETE')<button type="submit" style="margin: 0; padding: .1rem .5rem">{{ __('Remove') }}</button></form>
+    <form method="post" action="{{ route('landing.blocks.destroy', $block) }}" style="display: inline" data-confirm="{{ __('Remove this block?') }}">@csrf @method('DELETE')<button type="submit" style="margin: 0; padding: .1rem .5rem">{{ __('Remove') }}</button></form>
     <details><summary>{{ __('Settings') }}</summary>
         <form method="post" action="{{ route('landing.blocks.update', $block) }}">@csrf @method('PUT')
             <input type="hidden" name="is_visible" value="{{ $block->is_visible ? 1 : 0 }}">

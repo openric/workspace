@@ -9,7 +9,7 @@
     @if($stats)
         <p>{{ __(':total jobs: :pending waiting, :running running, :completed completed, :failed failed, :cancelled cancelled.', $stats) }}</p>
         <p><a href="{{ route('jobs.csv') }}">{{ __('Export as CSV') }}</a></p>
-        <form method="post" action="{{ route('jobs.clear-inactive') }}">@csrf<button type="submit" onclick="return confirm(@js(__('Clear the finished jobs older than 30 days?')))">{{ __('Clear finished jobs older than 30 days') }}</button></form>
+        <form method="post" action="{{ route('jobs.clear-inactive') }}">@csrf<button type="submit" data-confirm="{{ __('Clear the finished jobs older than 30 days?') }}">{{ __('Clear finished jobs older than 30 days') }}</button></form>
     @endif
     <form method="get" action="{{ route('jobs.index') }}" style="display: flex; gap: .75rem; flex-wrap: wrap; align-items: end">
         <div><label for="status" style="margin-top: 0">{{ __('Status') }}</label>

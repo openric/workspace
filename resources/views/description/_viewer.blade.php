@@ -34,7 +34,10 @@
     // Its WebVTT caption tracks (phase 22c), at the address that checks the reader as the recording's own does.
     $tracks = in_array($kind, ['video', 'audio'], true) ? $instantiation->captionTracks : collect();
     $trackUrl = fn ($track) => route($fileRoute === 'discover.file' ? 'discover.caption' : 'captions.show', $track);
-    $alt = ($alt ?? null) ?: $title;
+    // With no alternative text, the title; but a title that is only a file name (marble_statue.tiff) tells a screen-reader
+    // user nothing (WCAG 1.1.1, openric/workspace#16), so then the record's title.
+    $alt = ($alt ?? null) ?: (preg_match('/^\S+\.[A-Za-z0-9]{2,5}$/', (string) $title) && $instantiation->record
+        ? \App\Relations\EntityKinds::label($instantiation->record, [app()->getLocale(), 'en']) : $title);
 @endphp
 @if($kind === 'glb')
     @include('description._model', ['src' => $url($reference ?? $master), 'alt' => $alt, 'instantiation' => $instantiation, 'fileRoute' => $fileRoute, 'public' => $fileRoute === 'discover.file'])

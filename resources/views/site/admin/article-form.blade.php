@@ -44,7 +44,7 @@
                     <td><details><summary>{{ __('Change') }}</summary><form method="post" enctype="multipart/form-data" action="{{ route('site.attachments.update', [$article, $f]) }}">@csrf @method('PUT')
                         @include('site.admin._attachment-fields', ['f' => $f, 'id' => $f->id])
                         <label for="af-file-{{ $f->id }}">{{ __('Replace the file') }}</label><input id="af-file-{{ $f->id }}" name="file" type="file"> <button type="submit">{{ __('Save') }}</button></form>
-                        <form method="post" action="{{ route('site.attachments.destroy', [$article, $f]) }}" onsubmit="return confirm(@json(__('Remove this file?')))">@csrf @method('DELETE')<button type="submit">{{ __('Remove') }}</button></form></details></td></tr>@endforeach
+                        <form method="post" action="{{ route('site.attachments.destroy', [$article, $f]) }}" data-confirm="{{ __('Remove this file?') }}">@csrf @method('DELETE')<button type="submit">{{ __('Remove') }}</button></form></details></td></tr>@endforeach
             </tbody></table>
         @endif
         <details @if($attachments->isEmpty()) open @endif><summary>{{ __('Attach a file') }}</summary>
@@ -61,6 +61,6 @@
             <form method="post" action="{{ route('site.links.store', $article) }}">@csrf<label for="lt">{{ __('Link to') }}</label><select id="lt" name="target">@foreach($others as $o)<option value="{{ $o->id }}">{{ $o->title }}</option>@endforeach</select>
                 <label for="ld">{{ __('Why it is related (optional)') }}</label><input id="ld" name="description" maxlength="500"> <button type="submit">{{ __('Link') }}</button></form>
         @endif
-        <form method="post" action="{{ route('site.articles.destroy', $article) }}" onsubmit="return confirm(@json(__('Delete this article with its files and comments?')))">@csrf @method('DELETE')<button type="submit">{{ __('Delete article') }}</button></form>
+        <form method="post" action="{{ route('site.articles.destroy', $article) }}" data-confirm="{{ __('Delete this article with its files and comments?') }}">@csrf @method('DELETE')<button type="submit">{{ __('Delete article') }}</button></form>
     @endif
 @endsection

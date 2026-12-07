@@ -28,7 +28,7 @@
         {{-- The theme, kept in this browser by the script in layouts._style; hidden until that script runs, since it does nothing without it. --}}
         <div class="theme-choice" hidden>
             <label for="workspace-theme" style="margin-top: 0">{{ __('Theme') }}</label>
-            <select id="workspace-theme" onchange="window.workspaceTheme(this.value)" style="width: auto">
+            <select id="workspace-theme" data-theme-choice style="width: auto">
                 <option value="auto">{{ __('Automatic (as the device)') }}</option>
                 <option value="light">{{ __('Light') }}</option>
                 <option value="dark">{{ __('Dark') }}</option>

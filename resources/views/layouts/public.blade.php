@@ -56,5 +56,6 @@
     @yield('content')
 </main>
 @include('layouts._footer', ['institution' => $institution])
+@include('layouts._actions')
 </body>
 </html>

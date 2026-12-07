@@ -2,7 +2,7 @@
 @extends('layouts.app')
 @section('title', $document?->title ?? $template->name)
 @section('content')
-    <p class="no-print"><a href="{{ route('research.documents') }}">{{ __('Research documents') }}</a>@if($document) · <a href="#" onclick="window.print(); return false">{{ __('Print') }}</a>@endif</p>
+    <p class="no-print"><a href="{{ route('research.documents') }}">{{ __('Research documents') }}</a>@if($document) · <a href="#" data-print>{{ __('Print') }}</a>@endif</p>
     <h1>{{ $document?->title ?? $template->name }}</h1>
     @include('research._head')
     @if($document)

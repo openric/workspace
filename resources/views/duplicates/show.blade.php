@@ -14,7 +14,7 @@
             <tr @if($x !== $y) class="differs" @endif><th scope="row"><code>{{ $f }}</code></th><td>{!! nl2br(e($x)) !!}</td><td>{!! nl2br(e($y)) !!}</td></tr>@endforeach</tbody></table>
     @if($pair->status->notation !== 'merged')
         <h2>{{ __('Decide') }}</h2>
-        <form method="post" action="{{ route('duplicates.step', [$pair, 'merge']) }}" onsubmit="return confirm('{{ __('Merge? The other is deleted as merged, its IRI pointing to the one kept.') }}')">@csrf
+        <form method="post" action="{{ route('duplicates.step', [$pair, 'merge']) }}" data-confirm="{{ __('Merge? The other is deleted as merged, its IRI pointing to the one kept.') }}">@csrf
             <fieldset><legend>{{ __('Keep') }}</legend>
                 <label><input type="radio" name="kept" value="{{ $pair->record_a_id }}" required> {{ \App\Relations\EntityKinds::label($pair->recordA) }}</label>
                 <label><input type="radio" name="kept" value="{{ $pair->record_b_id }}"> {{ \App\Relations\EntityKinds::label($pair->recordB) }}</label></fieldset>

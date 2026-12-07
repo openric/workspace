@@ -32,5 +32,5 @@
     </form>
     <h2>{{ __('Images already kept') }}</h2>
     <p>{{ __('A change applies to images uploaded from now on. To mark, or unmark, the images already kept, make their viewing copies again; it runs in the background, and Jobs shows how far it is.') }}</p>
-    <form method="post" action="{{ route('watermark.remake-all') }}">@csrf<button type="submit" onclick="return confirm(@js(__('Make the viewing copies of every image again?')))">{{ __('Make the viewing copies of every image again') }}</button></form>
+    <form method="post" action="{{ route('watermark.remake-all') }}">@csrf<button type="submit" data-confirm="{{ __('Make the viewing copies of every image again?') }}">{{ __('Make the viewing copies of every image again') }}</button></form>
 @endsection

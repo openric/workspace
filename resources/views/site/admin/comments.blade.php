@@ -13,6 +13,6 @@
             <td>{{ $c->created_at->timezone(config('workspace.timezone'))->format('Y-m-d H:i') }}</td>
             <td><form method="post" action="{{ route('site.comments.update', $c) }}">@csrf @method('PUT')<label for="cs-{{ $c->id }}" class="meta">{{ __('Status') }}</label>
                 <select id="cs-{{ $c->id }}" name="status">@foreach($statuses as $s)<option value="{{ $s->notation }}" @selected($s->id === $c->status_id)>{{ $s->label($lang) }}</option>@endforeach</select> <button type="submit">{{ __('Save') }}</button></form>
-                <form method="post" action="{{ route('site.comments.destroy', $c) }}" onsubmit="return confirm(@json(__('Delete this comment?')))">@csrf @method('DELETE')<button type="submit">{{ __('Delete') }}</button></form></td></tr>
+                <form method="post" action="{{ route('site.comments.destroy', $c) }}" data-confirm="{{ __('Delete this comment?') }}">@csrf @method('DELETE')<button type="submit">{{ __('Delete') }}</button></form></td></tr>
         @empty<tr><td colspan="4">{{ __('None yet.') }}</td></tr>@endforelse</tbody></table>
 @endsection

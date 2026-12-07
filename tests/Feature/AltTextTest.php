@@ -114,6 +114,16 @@ class AltTextTest extends TestCase
         $this->assertSame(0, $this->photo->descriptionValues()->count());
     }
 
+    public function test_with_no_alternative_text_an_image_titled_only_by_its_file_name_is_described_by_its_record(): void
+    {
+        // openric/workspace#16, WCAG 1.1.1: "IMG_0042.jpg" tells a screen-reader user nothing.
+        $scan = $this->upload('IMG_0042.png', 'IMG_0042.png', 'png');
+        $this->actingAs($this->editor)->get('/records/'.$this->record->id)
+            ->assertSee('alt="Council photograph"', false)->assertDontSee('alt="IMG_0042.png"', false)
+            ->assertSee('alt="Scan of the photograph"', false);
+        $this->actingAs($this->editor)->get("/instantiations/{$scan->id}")->assertSee('alt="Council photograph"', false);
+    }
+
     public function test_only_those_who_may_publish_publish_and_only_those_who_may_describe_see_the_worklist(): void
     {
         $this->actingAs($this->contributor)->get('/alt-text')->assertOk();
