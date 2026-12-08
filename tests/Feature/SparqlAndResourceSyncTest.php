@@ -150,12 +150,46 @@ class SparqlAndResourceSyncTest extends TestCase
         $this->stored[$letter->iri] = implode("\n", $lines)."\n";
         $this->assertSame([], $sync());
 
+        // The store hands text typed xsd:string back plain, which RDF 1.1 makes the same literal: not a change.
+        $this->assertStringContainsString('^^<http://www.w3.org/2001/XMLSchema#string>', $this->stored[$letter->iri], 'the test needs typed text');
+        $this->stored[$letter->iri] = str_replace('^^<http://www.w3.org/2001/XMLSchema#string>', '', $this->stored[$letter->iri]);
+        $this->assertSame([], $sync());
+
         // A value altered in the store, or a graph lost there, is put right.
         $this->stored[$letter->iri] = str_replace('3 May 1902', '4 May 1902', $this->stored[$letter->iri]);
         $this->assertSame([$letter->iri], $sync());
         $this->assertStringContainsString('3 May 1902', $this->stored[$letter->iri]);
         unset($this->stored[$holder->iri]);
         $this->assertSame([$holder->iri], $sync());
+    }
+
+    public function test_the_stores_own_spelling_of_the_same_graph_is_not_a_change(): void
+    {
+        // As live graphs of 8 December 2026: a place's coordinates, which the store writes back as 48.83424e0 where EasyRdf
+        // wrote 4.883424E1, and two dated blank nodes, which the store may number the other way round. Graphs like these
+        // were put again every night.
+        $iri = 'https://riverside.example.org/place/p1';
+        $double = 'http://www.w3.org/2001/XMLSchema#double';
+        $doc = ['@context' => ['rico' => 'https://www.ica.org/standards/RiC/ontology#', 'x' => 'https://openric.org/ns/ext/v1#'], '@graph' => [
+            ['@id' => $iri, 'rico:latitude' => ['@value' => 48.83424, '@type' => $double], 'rico:longitude' => ['@value' => 2.327559, '@type' => $double]],
+            ['@id' => $iri.'#description', 'rico:isAssociatedWithDate' => ['@type' => 'rico:Date', 'rico:normalizedDateValue' => '2026-10-21']],
+            ['@id' => 'https://riverside.example.org/relation/r1', 'x:hasDateRangeSet' => ['@type' => 'x:DateRange', 'rico:beginningDate' => '1991-01-01']],
+        ]];
+        $store = app(TripleStore::class);
+        $this->assertTrue($store->put($iri, $doc), 'not held yet: put');
+        $held = $this->stored[$iri];
+        $this->assertMatchesRegularExpression('/"4\.883424E1"/i', $held, 'the test needs the writer\'s spelling to change');
+        preg_match_all('/_:[A-Za-z0-9]+/', $held, $blank);
+        $blank = array_values(array_unique($blank[0]));
+        $this->assertCount(2, $blank);
+        $this->stored[$iri] = strtr(preg_replace(['/"4\.883424E1"/i', '/"2\.327559E0"/i'], ['"48.83424e0"', '"2.327559e0"'], $held), array_combine($blank, array_reverse($blank)));
+        $this->assertFalse($store->put($iri, $doc), 'the same graph in the store\'s spelling: not put');
+
+        // A different number or date is still a change.
+        $this->stored[$iri] = str_replace('1991-01-01', '1992-01-01', $held);
+        $this->assertTrue($store->put($iri, $doc));
+        $this->stored[$iri] = preg_replace('/"4\.883424E1"/i', '"48.83425e0"', $held);
+        $this->assertTrue($store->put($iri, $doc));
     }
 
     public function test_the_endpoint_is_also_where_the_sparql_access_profile_puts_it_with_its_dataset_description(): void

@@ -23,7 +23,6 @@ use App\Models\Repository;
 use App\Models\Rule;
 use Carbon\CarbonImmutable;
 use EasyRdf\Graph;
-use EasyRdf\Isomorphic;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -113,7 +112,7 @@ class TripleStore
         if ($held->successful() && trim($held->body()) !== '') {
             $stored = new Graph($iri);
             $stored->parse($held->body(), 'ntriples', $iri);
-            if (Isomorphic::isomorphic($graph, $stored)) {
+            if (self::canonical($graph) === self::canonical($stored)) {
                 return false;
             }
         }
@@ -121,6 +120,50 @@ class TripleStore
         $response->successful() || throw new RuntimeException(__('The triple store answered HTTP :status.', ['status' => $response->status()]));
 
         return true;
+    }
+
+    /**
+     * The graph as sorted N-Triples that two copies share whenever they say the same. Text typed xsd:string is written
+     * plain, as RDF 1.1 makes them one literal and the store hands it back plain; a number by its value, as the store
+     * writes 4.883424E1 back as 48.83424e0; and each blank node is named by what is said of it and what points to it, as
+     * EasyRdf's Isomorphic missed some graphs whose blank nodes were numbered the other way round. Together these put a
+     * third of the live graphs again every night (2 997 of 8 277 on 8 December 2026). ponytail: a blank node is named
+     * from its own triples, one level deep, and a number above PHP's integer range is compared as a float; either can
+     * only put a graph again, which costs a write, never a graph.
+     */
+    private static function canonical(Graph $graph): string
+    {
+        $string = 'http://www.w3.org/2001/XMLSchema#string';
+        $numbers = array_map(fn (string $t) => 'http://www.w3.org/2001/XMLSchema#'.$t, ['double', 'float', 'decimal', 'integer']);
+        $term = fn (string $v) => str_starts_with($v, '_:') ? $v : '<'.$v.'>';
+        $triples = [];
+        foreach ($graph->toRdfPhp() as $s => $properties) {
+            foreach ($properties as $p => $objects) {
+                foreach ($objects as $o) {
+                    $type = $o['datatype'] ?? $string;
+                    $value = in_array($type, $numbers, true) && is_numeric($o['value']) ? $o['value'] + 0 : $o['value'];
+                    $object = $o['type'] === 'literal'
+                        ? json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).(isset($o['lang']) ? '@'.$o['lang'] : ($type === $string ? '' : '^^<'.$type.'>'))
+                        : $term($o['value']);
+                    $triples[] = [$term($s), '<'.$p.'>', $object];
+                }
+            }
+        }
+        $blank = fn (string $t) => str_starts_with($t, '_:');
+        $said = [];
+        foreach ($triples as [$s, $p, $o]) {
+            $blank($s) && $said[$s][] = 'of '.$p.' '.($blank($o) ? '_' : $o);
+            $blank($o) && $said[$o][] = 'to '.($blank($s) ? '_' : $s).' '.$p;
+        }
+        $name = array_map(function (array $lines) {
+            sort($lines);
+
+            return '_:b'.md5(implode("\n", $lines));
+        }, $said);
+        $lines = array_unique(array_map(fn (array $t) => implode(' ', array_map(fn (string $x) => $name[$x] ?? $x, $t)).' .', $triples));
+        sort($lines);
+
+        return implode("\n", $lines);
     }
 
     public function drop(string $iri): void
