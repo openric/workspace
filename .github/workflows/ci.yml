@@ -95,14 +95,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-      # The triple store, as on the live host, so Explore the graph is checked with the demonstration's published graph.
-      fuseki:
-        image: stain/jena-fuseki@sha256:b1d0c96f19adddef417520184471ac816cf36c6e72936a88ea02b29f4305929a # 5.1.0
-        env:
-          ADMIN_PASSWORD: fuseki-ci
-          FUSEKI_DATASET_1: openric-workspace
-        ports:
-          - 3030:3030
     env:
       WORKSPACE_SPARQL_URL: http://127.0.0.1:3030
       WORKSPACE_SPARQL_DATASET: openric-workspace
@@ -127,6 +119,14 @@ jobs:
           php-version: '8.3'
           extensions: pdo_pgsql, intl, mbstring, xmlreader, dom, imagick, gd, fileinfo, zip
           coverage: none
+      # The triple store, as on the live host (Fuseki 6.3.0 with its sign-in rules), so Explore the graph is checked with
+      # the demonstration's published graph. No public 6.3.0 image exists to run as a service, hence bin/ci-fuseki.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fuseki 6.3.0
+        run: bin/ci-fuseki openric-workspace fuseki-ci
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '20'

@@ -1,0 +1,51 @@
+#!/bin/bash
+# =============================================================================
+# bin/ci-fuseki - start Apache Jena Fuseki 6.3.0 for CI, as the live host runs it: the release's own server jar (SHA-512
+# checked), the full server with shiro.ini sign-in (reads open; /data, /update and /$/ need the admin password), and one
+# TDB2 dataset created through the admin API.
+#
+#   bin/ci-fuseki DATASET PASSWORD     (needs Java 21; listens on 127.0.0.1:3030; leaves the server running)
+#
+# Live runs the same version since 8 December 2026 (OpenRiC docs/ops/fuseki). There is no public 6.3.0 image to use as a
+# CI service, hence this script; the openric/service CI carries the same one.
+# Copyright (C) 2026 Johan Pieterse / Plain Sailing Information Systems
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# =============================================================================
+set -euo pipefail
+dataset=${1:?dataset}; password=${2:?password}
+version=6.3.0
+sha512=18bb611a667d70842243b423fecd36c247e43d495d12889908e38711b57bea547d07641bd8b6dcacba6e40c019e6fce736adb3240e63799676bfba31c3e3bc7f
+dir=${RUNNER_TEMP:-/tmp}/fuseki-ci
+tar=apache-jena-fuseki-$version.tar.gz
+mkdir -p "$dir/base" && cd "$dir"
+
+# Apache's download network first, its archive if the version has left it.
+[ -f "$tar" ] || curl -fsSL --retry 3 -o "$tar" "https://dlcdn.apache.org/jena/binaries/$tar" \
+  || curl -fsSL --retry 3 -o "$tar" "https://archive.apache.org/dist/jena/binaries/$tar"
+echo "$sha512  $tar" | sha512sum -c -
+tar xzf "$tar" --strip-components=1 "apache-jena-fuseki-$version/fuseki-server.jar"
+
+cat > base/shiro.ini <<EOF
+[main]
+ssl.enabled = false
+plainMatcher=org.apache.shiro.authc.credential.SimpleCredentialsMatcher
+iniRealm.credentialsMatcher = \$plainMatcher
+securityManager.subjectDAO.sessionStorageEvaluator.sessionStorageEnabled = false
+[users]
+admin=$password
+[roles]
+[urls]
+/\$/status = anon
+/\$/ping   = anon
+/\$/** = authcBasic,user[admin]
+/*/update/** = authcBasic,user[admin]
+/*/data/** = authcBasic,user[admin]
+/**=anon
+EOF
+
+FUSEKI_BASE="$dir/base" nohup java -Xmx2g -cp fuseki-server.jar org.apache.jena.fuseki.main.cmds.FusekiServerUICmd --port=3030 \
+  > "$dir/fuseki.log" 2>&1 &
+for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:3030/\$/ping && break; sleep 1; done
+curl -fsS -o /dev/null http://127.0.0.1:3030/\$/ping || { cat "$dir/fuseki.log"; exit 1; }
+curl -fsS -o /dev/null -u "admin:$password" --data "dbName=$dataset&dbType=tdb2" http://127.0.0.1:3030/\$/datasets
+echo "Fuseki $version on 127.0.0.1:3030 with dataset /$dataset"
