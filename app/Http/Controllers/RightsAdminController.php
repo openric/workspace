@@ -10,6 +10,7 @@ namespace App\Http\Controllers;
 
 use App\Clipboard\ClipboardService;
 use App\Models\RecordResource;
+use App\Relations\EntityKinds;
 use App\Rights\CommunityLabelService;
 use App\Rights\RightsReport;
 use App\Rights\RightsService;
@@ -84,6 +85,6 @@ class RightsAdminController extends Controller
         $ids = $this->clipboard->items($request->user())['records'] ?? [];
 
         return RecordResource::where('institution_id', $request->user()->institution_id)->whereNull('deleted_at')->whereIn('id', $ids)->get()
-            ->filter(fn ($record) => $request->user()->may('read', 'description', $record))->values();
+            ->filter(fn ($record) => EntityKinds::readable($request->user(), $record))->values();
     }
 }

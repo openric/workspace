@@ -17,6 +17,8 @@ use App\Models\RecordResourceType;
 use App\Models\RecordWatermark;
 use App\Models\Repository;
 use App\Models\User;
+use App\Relations\EntityKinds;
+use App\Rights\Embargoes;
 use App\Support\Vocab;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -228,7 +230,11 @@ class RecordService
     {
         return RecordResource::whereKey($top->descendantIds())->whereNull('deleted_at')
             ->with(self::DESCRIBED)->orderBy('position')->orderBy('id')->get()
-            ->filter(fn (RecordResource $r) => $user->may('read', 'description', $r))
+            ->tap(fn ($units) => app(Embargoes::class)->prime($units))
+            // The whole read check, as RecordController::own() makes on the top unit: not only the read permission but
+            // embargo, clearance and community protocol, or a unit withheld from the account showed in the finding aid,
+            // inventory and exports of an open unit above it.
+            ->filter(fn (RecordResource $r) => EntityKinds::readable($user, $r))
             ->groupBy('parent_id');
     }
 
@@ -296,9 +302,10 @@ class RecordService
             if (! $models->has($row->id)) {
                 // The next rows' units, loaded a page's worth at a time, for the rights to be read on them.
                 $models = RecordResource::whereKey(array_column(array_slice($rows, $at, self::OUTLINE_PAGE), 'id'))->with('level.labels')->get()->keyBy('id');
+                app(Embargoes::class)->prime($models);
             }
             $unit = $models->get($row->id);
-            if (! $user->may('read', 'description', $unit)) {
+            if (! EntityKinds::readable($user, $unit)) {
                 $hidden[$row->id] = true;
 
                 continue;

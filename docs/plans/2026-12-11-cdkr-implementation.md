@@ -19,7 +19,7 @@ A researcher or archivist defines a **lens**: the units, agents, places or activ
 
 ### 28a - security first (defect; done in v0.0.184)
 
-The finding aid, inventory and every export built on `RecordService::hierarchy()` (EAD, METS, preservation packages, Archivematica transfers) checked units inside the top one only for the read permission, so a unit under a full embargo, a classification or a community protocol showed to staff who may not read it, as long as the unit above it was open. `hierarchy()` now applies the whole read check. Tests in `EmbargoTest`, `SecurityClearanceTest` and `CommunityProtocolTest` failed before the fix and pass after it. Still to check in 28a's wake: whether the finding aid's "show drafts" choice, taken from the top unit, should be taken unit by unit.
+The finding aid, inventory and every export built on `RecordService::hierarchy()` (EAD, METS, preservation packages, Archivematica transfers) checked units inside the top one only for the read permission, so a unit under a full embargo, a classification or a community protocol showed to staff who may not read it, as long as the unit above it was open. `hierarchy()` now applies the whole read check. Tests in `EmbargoTest`, `SecurityClearanceTest` and `CommunityProtocolTest` failed before the fix and pass after it. The same check now stands where only the read permission was asked: a record's own export, the hierarchy, the units inside a record, recent records, box lists, the SWORD service document, access requests, instantiations, provenance and packages. The finding aid's drafts follow the exports' rule: only when the account may see the drafts of every unit in it.
 
 ### 28b - the decision and the grammar
 

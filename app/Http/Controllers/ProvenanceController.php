@@ -18,7 +18,7 @@ use App\Models\Concept;
 use App\Models\ProvenanceDocument;
 use App\Models\ProvenanceOverview;
 use App\Models\RecordResource;
-use App\Rights\CommunityProtocols;
+use App\Relations\EntityKinds;
 use App\Support\Vocab;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -157,6 +157,6 @@ class ProvenanceController extends Controller
     {
         abort_unless($record->institution_id === $request->user()->institution_id && $record->deleted_at === null, 404);
         abort_unless($request->user()->may($action, 'description', $record), 403);
-        abort_unless(app(CommunityProtocols::class)->allows($request->user(), $record, 'description'), 404);
+        abort_unless(EntityKinds::readable($request->user(), $record), 404);
     }
 }

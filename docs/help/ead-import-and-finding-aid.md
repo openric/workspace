@@ -29,6 +29,10 @@ Two views of a record set are made for reading:
 
 **Print view** gives one unit's description, set out to print.
 
+Both views, and the EAD, METS and preservation packages made from a record set, hold only the units you may read. A unit inside an open record set is left out, with the units inside it, if it is under a full embargo you have no exception to, classified above your clearance, or withheld by a community protocol from you: the same rules as on the unit's own page. A withheld unit cannot be exported by its own address either, and the hierarchy, the units listed inside a record, the recent records on the home page, box lists and packages leave it out in the same way.
+
+**Include draft records** shows drafts only if you may see the drafts of every unit in the finding aid, as the exports do; otherwise you get the published values.
+
 ## What EAD does not carry
 
 EAD was made for finding aids, not for every relation RiC can hold. The export page says, for each format, what of the unit it leaves out: a relation between two agents, a rule, the evidence for a relation. **RiC-O** on the same page carries everything, and the list of what each format leaves out can be downloaded as JSON. See [Exporting](/help/article/export-data-user-guide).

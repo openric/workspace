@@ -24,7 +24,7 @@ use App\Models\Workflow;
 use App\Models\WorkflowQueue;
 use App\Models\WorkflowSlaPolicy;
 use App\Models\WorkflowTask;
-use App\Rights\CommunityProtocols;
+use App\Relations\EntityKinds;
 use App\Support\Vocab;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -147,7 +147,7 @@ class WorkflowQueueController extends Controller
     {
         abort_unless($record->institution_id === $request->user()->institution_id && $record->deleted_at === null, 404);
         abort_unless($request->user()->may('read', 'description', $record), 403);
-        abort_unless(app(CommunityProtocols::class)->allows($request->user(), $record, 'description'), 404);
+        abort_unless(EntityKinds::readable($request->user(), $record), 404);
         $language = (string) $request->query('language', app()->getLocale());
 
         return view('workflow.readiness', ['record' => $record, 'results' => $this->gates->evaluate($record, $request->user()), 'history' => $this->gates->history($record, 20),

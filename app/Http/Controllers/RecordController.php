@@ -24,6 +24,7 @@ use App\Models\RecordResource;
 use App\Models\RecordWatermark;
 use App\Models\Repository;
 use App\Models\User;
+use App\Relations\EntityKinds;
 use App\Relations\RelationService;
 use App\Rights\Clearances;
 use App\Rights\CommunityProtocols;
@@ -158,7 +159,7 @@ class RecordController extends Controller
     /** A branch of the hierarchy tree, the next page of it (Heratio's treeview-data). */
     public function treeChildren(Request $request, RecordResource $record): JsonResponse
     {
-        abort_unless($record->institution_id === $request->user()->institution_id && $record->deleted_at === null && $request->user()->may('read', 'description', $record), 404);
+        abort_unless($record->institution_id === $request->user()->institution_id && $record->deleted_at === null && EntityKinds::readable($request->user(), $record), 404);
 
         return response()->json((new TreeService($request->user()))->children($record->id, max(0, (int) $request->query('offset', 0))));
     }
@@ -190,8 +191,10 @@ class RecordController extends Controller
         $withInside = ! $request->routeIs('records.print');
         $units = [[$record, 0], ...($withInside ? RecordService::flatten($this->records->hierarchy($record, $request->user()), $record->id) : [])];
 
-        return view('records.finding-aid', ['record' => $record, 'units' => $units, 'withInside' => $withInside,
-            'drafts' => $request->user()->may('view-draft', 'description', $record) && $request->boolean('drafts')]);
+        // Drafts only when the account may see the drafts of every unit in it, as the exports decide.
+        $drafts = $request->boolean('drafts') && collect($units)->every(fn ($row) => $request->user()->may('view-draft', 'description', $row[0]));
+
+        return view('records.finding-aid', ['record' => $record, 'units' => $units, 'withInside' => $withInside, 'drafts' => $drafts]);
     }
 
     public function calculateDates(Request $request, RecordResource $record): RedirectResponse
@@ -247,7 +250,7 @@ class RecordController extends Controller
         $insidePage = max(1, (int) $request->query('inside', 1));
         [$children, $moreInside] = RecordService::firstReadable(
             $record->children()->getQuery()->whereNull('deleted_at')->with(['names.nameType', 'names.state', 'identifiers.identifierType', 'level.labels'])->orderBy('position')->orderBy('id'),
-            fn (RecordResource $child) => $user->may('read', 'description', $child), RecordService::INSIDE_PAGE, ($insidePage - 1) * RecordService::INSIDE_PAGE);
+            fn (RecordResource $child) => EntityKinds::readable($user, $child), RecordService::INSIDE_PAGE, ($insidePage - 1) * RecordService::INSIDE_PAGE);
         $record->setRelation('children', $children);
 
         return view('records.show', ['record' => $record, 'elements' => Elements::of($record->standard()), 'dateChoices' => app(DateService::class)->choices('record'), 'relations' => app(RelationService::class)->of($record),

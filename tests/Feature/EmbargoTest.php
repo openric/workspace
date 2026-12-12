@@ -126,6 +126,41 @@ class EmbargoTest extends TestCase
         $this->actingAs($this->editor)->get(route('records.show', $this->letter))->assertOk()->assertSee(__('Embargoes'));
     }
 
+    public function test_a_finding_aid_and_an_export_leave_out_a_unit_inside_that_an_embargo_withholds(): void
+    {
+        // The fonds is open; only the letter inside it is under a full embargo. Who may not change the letter
+        // does not meet it in the fonds's inventory, finding aid or EAD either, not only on its own page.
+        $this->impose(['type' => 'full', 'reason' => 'copyright']);
+        foreach (['inventory', 'finding-aid'] as $page) {
+            $this->actingAs($this->translator)->get(route("records.$page", $this->fonds))->assertOk()
+                ->assertSee('Riverside Parish Council records')->assertDontSee('Letter of 3 May 1902');
+            $this->actingAs($this->editor)->get(route("records.$page", $this->fonds))->assertOk()->assertSee('Letter of 3 May 1902');
+        }
+        $this->actingAs($this->translator)->get(route('records.export.download', [$this->fonds, 'ead']))->assertOk()
+            ->assertSee('Riverside Parish Council records')->assertDontSee('Letter of 3 May 1902');
+    }
+
+    public function test_a_withheld_unit_is_in_no_list_and_no_export_of_its_own(): void
+    {
+        $lists = [route('home'), route('records.show', $this->fonds), route('records.tree', $this->fonds), route('records.tree-branch', $this->fonds), route('records.export-all', ['download' => 1])];
+        // Before the embargo each of them names the letter, so its absence afterwards means something.
+        foreach ($lists as $url) {
+            $this->actingAs($this->translator)->get($url)->assertOk()->assertSee('Letter of 3 May 1902');
+        }
+        $this->impose(['type' => 'full', 'reason' => 'copyright']);
+        foreach ($lists as $url) {
+            $this->actingAs($this->translator)->get($url)->assertOk()->assertDontSee('Letter of 3 May 1902');
+            $this->actingAs($this->editor)->get($url)->assertOk()->assertSee('Letter of 3 May 1902');
+        }
+        // Asked for by its own address, it is not there either.
+        $own = [route('records.export', $this->letter), route('records.tree-branch', $this->letter), route('records.provenance', $this->letter), route('instantiations.show', $this->scan),
+            ...array_map(fn ($format) => route('records.export.download', [$this->letter, $format]), ['ead', 'ead3', 'csv', 'dc', 'mods', 'mets', 'premis'])];
+        foreach ($own as $url) {
+            $this->actingAs($this->translator)->get($url)->assertNotFound();
+            $this->actingAs($this->editor)->get($url)->assertOk();
+        }
+    }
+
     public function test_an_exception_opens_it_to_an_account_a_role_or_an_ip_range(): void
     {
         $this->impose(['type' => 'full', 'reason' => 'privacy']);

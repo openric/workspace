@@ -93,6 +93,20 @@ class CommunityProtocolTest extends TestCase
         $this->getJson(self::SITE."/api/ric/v1/records/{$this->letter->id}")->assertOk();
     }
 
+    public function test_a_finding_aid_leaves_out_a_unit_inside_that_a_protocol_withholds(): void
+    {
+        // The protocol is on the term; the unit tagged with it sits inside an open file. Who may not change it
+        // does not meet it in the file's inventory or finding aid.
+        $file = app(RecordService::class)->create($this->institution, Vocab::BASE.'level-of-description/file', 'Mission station correspondence', 'en', null, $this->letter->repository, 'MS');
+        $this->letter->update(['parent_id' => $file->id]);
+        $this->actingAs($this->editor)->post("/concepts/{$this->rites->id}/protocol", ['access_condition' => 'sacred-secret'])->assertSessionHasNoErrors();
+        foreach (['inventory', 'finding-aid'] as $page) {
+            $this->actingAs($this->researcher)->get(route("records.$page", $file))->assertOk()
+                ->assertSee('Mission station correspondence')->assertDontSee('Account of the initiation');
+            $this->actingAs($this->editor)->get(route("records.$page", $file))->assertOk()->assertSee('Account of the initiation');
+        }
+    }
+
     public function test_a_condition_that_shows_keeps_the_record_in_the_catalogue(): void
     {
         $this->actingAs($this->editor)->post("/concepts/{$this->rites->id}/protocol", ['access_condition' => 'attribution', 'label' => 'tk_a'])->assertSessionHasNoErrors();

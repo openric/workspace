@@ -34,11 +34,11 @@ class SwordController extends Controller
         if (! $user = $this->user($request)) {
             return $this->challenge();
         }
-        if ($record && ($record->institution_id !== $user->institution_id || $record->deleted_at !== null || ! $user->may('read', 'description', $record))) {
+        if ($record && ($record->institution_id !== $user->institution_id || $record->deleted_at !== null || ! EntityKinds::readable($user, $record))) {
             return $this->error(404, 'ErrorBadRequest', __('Not found'));
         }
         $units = RecordResource::where('institution_id', $user->institution_id)->whereNull('deleted_at')->where('parent_id', $record?->id)
-            ->orderBy('position')->orderBy('id')->limit(500)->get()->filter(fn ($u) => $user->may('read', 'description', $u));
+            ->orderBy('position')->orderBy('id')->limit(500)->get()->filter(fn ($u) => EntityKinds::readable($user, $u));
         $e = fn ($v) => htmlspecialchars((string) $v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
         $collections = $units->map(fn (RecordResource $u) => '  <collection href="'.$e(route('sword.deposit', $u)).'">'."\n"
             .'    <atom:title type="text">'.$e(EntityKinds::label($u))."</atom:title>\n    <accept>application/zip</accept>\n    <sword:mediation>false</sword:mediation>\n"

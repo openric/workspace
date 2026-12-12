@@ -46,6 +46,7 @@ use App\Models\Concept;
 use App\Models\Instantiation;
 use App\Models\RecordResource;
 use App\Models\User;
+use App\Relations\EntityKinds;
 use App\Support\Vocab;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -80,7 +81,7 @@ class AccessRequestService
         $unit = $instantiation->record;
 
         return $instantiation->institution_id === $user->institution_id && $instantiation->deleted_at === null && $unit->deleted_at === null
-            && $instantiation->availability->notation === 'on-request' && $user->may('read', 'description', $unit);
+            && $instantiation->availability->notation === 'on-request' && EntityKinds::readable($user, $unit);
     }
 
     /** The account's request for the instantiation that is waiting or still gives access, if any. */
@@ -99,7 +100,7 @@ class AccessRequestService
         $unit = $instantiation->record;
         $above = array_map(fn ($r) => $r->id, $unit->ancestors());
 
-        return $user->may('read', 'description', $unit) && AccessRequest::where(['user_id' => $user->id, 'status_id' => $this->concept(self::STATUSES, 'approved')])
+        return EntityKinds::readable($user, $unit) && AccessRequest::where(['user_id' => $user->id, 'status_id' => $this->concept(self::STATUSES, 'approved')])
             ->where('expires_at', '>', now())
             ->where(fn ($q) => $q->where('instantiation_id', $instantiation->id)->orWhere(fn ($q) => $q->whereNull('instantiation_id')
                 ->where(fn ($q) => $q->whereNull('record_resource_id')->orWhere('record_resource_id', $unit->id)
@@ -170,7 +171,7 @@ class AccessRequestService
     {
         return RecordResource::where('institution_id', $user->institution_id)->whereNull('deleted_at')
             ->whereHas('level', fn ($q) => $q->whereIn('notation', self::COLLECTION_LEVELS))->with('level.labels')->get()
-            ->filter(fn (RecordResource $r) => $user->may('read', 'description', $r))
+            ->filter(fn (RecordResource $r) => EntityKinds::readable($user, $r))
             ->sortBy(fn (RecordResource $r) => mb_strtolower((string) $r->described('title', [app()->getLocale(), 'en'])))->values();
     }
 
@@ -187,7 +188,7 @@ class AccessRequestService
 
     private function sees(User $user, RecordResource $record): bool
     {
-        return $record->institution_id === $user->institution_id && $record->deleted_at === null && $user->may('read', 'description', $record);
+        return $record->institution_id === $user->institution_id && $record->deleted_at === null && EntityKinds::readable($user, $record);
     }
 
     public function approveRequest(AccessRequest $request, User $reviewer, int $days = self::DEFAULT_DAYS, ?string $notes = null): void

@@ -2,7 +2,7 @@
 @php($related = app(\App\Search\Meaning::class)->settings($unit->institution_id)->by_meaning ? app(\App\Search\Meaning::class)->related('record_resources', $unit->id, $public) : [])
 {{-- Staff see only the related units they may read, as permissions can be set on one unit. --}}
 @if($related && ! $public)
-    @php($readable = \App\Models\RecordResource::whereIn('id', array_column($related, 'subject_id'))->get()->filter(fn ($u) => auth()->user()->may('read', 'description', $u))->keyBy('id'))
+    @php($readable = \App\Models\RecordResource::whereIn('id', array_column($related, 'subject_id'))->get()->filter(fn ($u) => \App\Relations\EntityKinds::readable(auth()->user(), $u))->keyBy('id'))
     @php($related = array_values(array_filter($related, fn ($r) => $readable->has($r->subject_id))))
 @endif
 @if($related)

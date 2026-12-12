@@ -16,6 +16,7 @@ namespace App\Description;
 use App\Api\PublicCatalogue;
 use App\Models\RecordResource;
 use App\Models\User;
+use App\Relations\EntityKinds;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -107,6 +108,6 @@ class TreeService
 
     private function readable(RecordResource $unit): bool
     {
-        return $this->public ? $this->public->view->readable($unit) : (bool) $this->user?->may('read', 'description', $unit);
+        return $this->public ? $this->public->view->readable($unit) : $this->user !== null && EntityKinds::readable($this->user, $unit);
     }
 }

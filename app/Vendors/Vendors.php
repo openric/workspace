@@ -27,6 +27,7 @@ use App\Models\VendorTransaction;
 use App\Models\VendorTransactionAttachment;
 use App\Models\VendorTransactionHistory;
 use App\Models\VendorTransactionItem;
+use App\Relations\EntityKinds;
 use App\Support\Vocab;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -262,7 +263,7 @@ class Vendors
     public function addItem(VendorTransaction $transaction, RecordResource $record, array $data, User $actor): VendorTransactionItem
     {
         ($record->institution_id === $transaction->institution_id && $record->deleted_at === null) || throw new InvalidArgumentException(__('That record is not here.'));
-        $actor->may('read', 'description', $record) || throw new InvalidArgumentException(__('You may not read that record.'));
+        EntityKinds::readable($actor, $record) || throw new InvalidArgumentException(__('You may not read that record.'));
         $out = VendorTransactionItem::where('record_resource_id', $record->id)->whereHas('transaction', fn ($q) => $q->where('id', '!=', $transaction->id)
             ->whereHas('status', fn ($s) => $s->whereNotIn('iri', array_map(fn ($n) => Vocab::BASE.'vendor-transaction-status/'.$n, self::CLOSED))))->with('transaction')->first();
         $out && throw new InvalidArgumentException(__('That record is out with a vendor already, under :number.', ['number' => $out->transaction->transaction_number]));

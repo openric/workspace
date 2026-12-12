@@ -17,6 +17,7 @@ use App\Models\RecordResource;
 use App\Operations\Health;
 use App\Preservation\Archivematica\Transfers;
 use App\Preservation\Packages;
+use App\Relations\EntityKinds;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -54,7 +55,7 @@ class PackageController extends Controller
 
     public function show(Request $request, Package $package): View
     {
-        abort_unless($package->institution_id === $request->user()->institution_id, 404);
+        $this->ownPackage($request, $package);
 
         return view('packages.show', ['package' => $package->load('type.labels', 'status.labels', 'format.labels', 'record', 'parent.type', 'children.type', 'createdBy', 'files.role.labels',
             'events.type.labels', 'events.outcome.labels')]);
@@ -63,7 +64,7 @@ class PackageController extends Controller
     /** Validate it again, carry it on (SIP to AIP, AIP to DIP), or remove it. */
     public function act(Request $request, Package $package, string $action): RedirectResponse
     {
-        abort_unless($package->institution_id === $request->user()->institution_id, 404);
+        $this->ownPackage($request, $package);
         try {
             return match ($action) {
                 'validate' => back()->with('status', ($errors = $this->packages->validate($package, $request->user())) === [] ? __('The package is a valid BagIt bag.')
@@ -78,7 +79,7 @@ class PackageController extends Controller
 
     public function download(Request $request, Package $package): BinaryFileResponse
     {
-        abort_unless($package->institution_id === $request->user()->institution_id, 404);
+        $this->ownPackage($request, $package);
         try {
             $path = $this->packages->download($package, $request->user());
         } catch (InvalidArgumentException $e) {
@@ -143,8 +144,17 @@ class PackageController extends Controller
         return back()->with('ping', app(Transfers::class)->ping());
     }
 
+    /** The unit is there for the account: its own institution's, not deleted, and not withheld from it. */
     private function own(Request $request, RecordResource $record): void
     {
         abort_unless($record->institution_id === $request->user()->institution_id && $record->deleted_at === null, 404);
+        abort_unless(EntityKinds::readable($request->user(), $record), 404);
+    }
+
+    /** The institution's own package, unless its unit is withheld from the account; a package may outlive its unit. */
+    private function ownPackage(Request $request, Package $package): void
+    {
+        abort_unless($package->institution_id === $request->user()->institution_id, 404);
+        abort_unless($package->record === null || EntityKinds::readable($request->user(), $package->record), 404);
     }
 }

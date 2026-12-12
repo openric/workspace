@@ -143,6 +143,21 @@ class SecurityClearanceTest extends TestCase
         $this->assertFalse(EntityKinds::readable($editor, $this->fonds->fresh()));
     }
 
+    public function test_a_finding_aid_leaves_out_a_classified_unit_inside_an_open_one(): void
+    {
+        // Only the letter is classified, not the fonds: an editor without clearance still opens the fonds's
+        // inventory and finding aid, but the letter is not in them; who is cleared sees it there.
+        $officer = $this->people['officer'];
+        $this->actingAs($this->people['deputy'])->post(route('clearance.step', 'grant'), ['user_id' => $officer->id, 'level_id' => $this->level('SECRET')->id])->assertSessionHasNoErrors();
+        $this->actingAs($officer)->post(route('records.classification', $this->letter), ['level_id' => $this->level('CONFIDENTIAL')->id, 'justification' => 'Defence plans'])->assertSessionHasNoErrors();
+        app(Clearances::class)::flush();
+        foreach (['inventory', 'finding-aid'] as $page) {
+            $this->actingAs($this->people['editor'])->get(route("records.$page", $this->fonds))->assertOk()
+                ->assertSee('Defence committee records')->assertDontSee('Letter about the bunker');
+            $this->actingAs($officer)->get(route("records.$page", $this->fonds))->assertOk()->assertSee('Letter about the bunker');
+        }
+    }
+
     public function test_compartments_access_above_ones_clearance_and_declassification(): void
     {
         [$officer, $deputy, $colleague] = [$this->people['officer'], $this->people['deputy'], $this->people['colleague']];

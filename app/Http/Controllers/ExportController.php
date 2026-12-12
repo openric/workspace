@@ -28,6 +28,7 @@ use App\Models\Activity;
 use App\Models\Agent;
 use App\Models\RecordResource;
 use App\Models\Repository;
+use App\Relations\EntityKinds;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -115,7 +116,7 @@ class ExportController extends Controller
         $tops = RecordResource::where('institution_id', $user->institution_id)->whereNull('deleted_at')->whereNull('parent_id')
             ->when($repository, fn ($q) => $q->where('repository_id', $repository->id))
             ->with(RecordService::DESCRIBED)->orderBy('position')->orderBy('id')->get()
-            ->filter(fn (RecordResource $r) => $user->may('read', 'description', $r));
+            ->filter(fn (RecordResource $r) => EntityKinds::readable($user, $r));
         $units = [];
         foreach ($tops as $top) {
             $units = [...$units, $top, ...array_column(RecordService::flatten($this->records->hierarchy($top, $user), $top->id), 0)];
@@ -189,5 +190,7 @@ class ExportController extends Controller
     {
         abort_unless($record->institution_id === $request->user()->institution_id && $record->deleted_at === null, 404);
         abort_unless($request->user()->may('read', 'description', $record), 403);
+        // Withheld by an embargo, its classification or a community protocol: not there, as on its own page.
+        abort_unless(EntityKinds::readable($request->user(), $record), 404);
     }
 }

@@ -24,6 +24,7 @@ use App\Models\Name;
 use App\Models\Place;
 use App\Models\RecordResource;
 use App\Models\Relation;
+use App\Relations\EntityKinds;
 use App\Relations\RelationService;
 use App\Support\Vocab;
 use Illuminate\Database\Eloquent\Builder;
@@ -196,7 +197,7 @@ class StorageController extends Controller
         $this->own($request, $container);
         $units = $this->storage->contents($container)->where('source_table', 'record_resources')
             ->map(fn (Relation $r) => RecordResource::with('names.nameType', 'descriptionValues.element', 'dates.property', 'identifiers.identifierType', 'level.labels')->find($r->source_id))
-            ->filter(fn (?RecordResource $u) => $u && $u->deleted_at === null && $request->user()->may('read', 'description', $u))
+            ->filter(fn (?RecordResource $u) => $u && $u->deleted_at === null && EntityKinds::readable($request->user(), $u))
             ->sortBy(fn (RecordResource $u) => $u->referenceCode() ?? '')->values();
         $place = $this->storage->place($container);
 

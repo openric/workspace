@@ -13,6 +13,7 @@ use App\Models\BackgroundJob;
 use App\Models\Proposal;
 use App\Models\RecordResource;
 use App\Operations\Health;
+use App\Relations\EntityKinds;
 use App\Support\Vocab;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class HomeController extends Controller
         $operator = Health::operator($user);
         $recent = RecordResource::where('institution_id', $institution)->whereNull('deleted_at')->with('names.nameType', 'names.state', 'level.labels')
             ->orderByDesc('updated_at')->limit(self::RECENT * 3)->get()
-            ->filter(fn (RecordResource $r) => $user->may('read', 'description', $r))->take(self::RECENT)->values();
+            ->filter(fn (RecordResource $r) => EntityKinds::readable($user, $r))->take(self::RECENT)->values();
 
         return view('home', [
             'user' => $user,
